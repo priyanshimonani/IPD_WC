@@ -1,38 +1,39 @@
 /**
- * store/authStore.js – Authentication Zustand Store (Placeholder)
+ * store/authStore.js — Authentication Zustand Store
  *
  * Manages authentication state for the current user session.
  *
- * Future state shape:
- *   user        – Supabase User object (null if unauthenticated)
- *   session     – Supabase Session object
- *   role        – 'senior' | 'caretaker' | null
- *   isLoading   – true while auth operations are in-flight
- *   error       – last auth error message
+ * State:
+ *   user      — Supabase User object (null if unauthenticated)
+ *   session   — Supabase Session object
+ *   role      — 'senior' | 'caretaker' | null (set at role-selection screen)
+ *   isLoading — true while auth operations are in-flight
+ *   error     — last auth error message
  *
- * Future actions:
- *   signIn(email, password)
- *   signUp(email, password, role)
- *   signOut()
- *   setSession(session)
- *   clearError()
+ * Actions:
+ *   setRole(role)   — Store selected role globally (used by auth screens)
+ *   setError(msg)   — Set error message
+ *   clearError()    — Clear error message
  */
 
 import { create } from 'zustand';
 
 export const useAuthStore = create((set) => ({
-  // ── State ──────────────────────────────────────────────────
+  // ── State ───────────────────────────────────────────────────
   user: null,
   session: null,
-  role: null,         // 'senior' | 'caretaker'
+  role: null,       // 'senior' | 'caretaker'
   isLoading: false,
   error: null,
 
-  // ── Actions (placeholder stubs) ───────────────────────────
-  // TODO: implement signIn
-  // TODO: implement signUp
-  // TODO: implement signOut
-  // TODO: implement setSession
+  // ── Actions ─────────────────────────────────────────────────
+  /**
+   * Set the user's selected role.
+   * Called immediately after role selection, before navigating to Login.
+   * All downstream auth screens read this value from the store.
+   */
+  setRole: (role) => set({ role }),
+
   setError: (error) => set({ error }),
   clearError: () => set({ error: null }),
 }));

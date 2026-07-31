@@ -1,24 +1,21 @@
 /**
- * components/index.js – Shared UI Components (Barrel Export)
+ * components/index.js — WearCare Shared Components (Barrel Export)
  *
- * This module is the central export point for all shared/reusable components.
+ * Single entry point for all reusable UI, auth, layout, and typography components.
  *
- * Future components to add here:
- * - Button          – Styled primary/secondary/ghost button
- * - Card            – Reusable content card container
- * - Badge           – Status/tag badge
- * - MetricCard      – Health metric display card (value + label + icon)
- * - DeviceStatus    – BLE connection status indicator
- * - LoadingSpinner  – Full-screen or inline loading indicator
- * - EmptyState      – Empty list / no data placeholder UI
- *
- * Example usage:
- *   import { Button, Card } from '@/components';
+ * Usage:
+ *   import { Button, Card, Screen, Heading } from '@/components';
+ *   import { Button, Card } from '../../components';
  */
 
-// export { Button } from './Button';
-// export { Card } from './Card';
-// export { MetricCard } from './MetricCard';
-// export { DeviceStatus } from './DeviceStatus';
-// export { LoadingSpinner } from './LoadingSpinner';
-// export { EmptyState } from './EmptyState';
+// ── UI Primitives ─────────────────────────────────────────────
+export { Button, Input, PasswordInput, Card, LoadingSpinner } from './ui';
+
+// ── Auth Components ───────────────────────────────────────────
+export { AuthHeader, AuthCard, RoleCard } from './auth';
+
+// ── Layout Components ─────────────────────────────────────────
+export { Screen, SafeContainer, PageContainer } from './layout';
+
+// ── Typography Components ─────────────────────────────────────
+export { Heading, Title, Subtitle, Body, Caption, Label } from './typography';
