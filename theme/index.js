@@ -4,7 +4,7 @@
  * Single entry point for all design tokens.
  *
  * Usage:
- *   import { colors, spacing, typography, radius, shadows } from '../theme';
+ *   import { colors, spacing, typography, radius, shadows } from '@/theme';
  */
 
 export { colors } from './colors';

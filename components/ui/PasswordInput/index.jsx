@@ -13,8 +13,8 @@
 import React, { useState, useRef } from 'react';
 import { Animated, Pressable, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import Input from '../Input';
-import { colors, spacing } from '../../../theme';
+import Input from '@/components/ui/Input';
+import { colors, spacing } from '@/theme';
 
 export default function PasswordInput({
   label = 'Password',

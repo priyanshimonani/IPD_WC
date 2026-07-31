@@ -12,7 +12,7 @@
 
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
-import { colors, radius, spacing, shadows } from '../../../theme';
+import { colors, radius, spacing, shadows } from '@/theme';
 
 export default function Card({
   variant = 'default',

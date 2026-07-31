@@ -12,7 +12,7 @@
 
 import React, { useRef, useEffect } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
-import { colors } from '../../../theme';
+import { colors } from '@/theme';
 
 export default function LoadingSpinner({
   size = 32,

@@ -10,6 +10,7 @@
  */
 
 export { useAuthStore } from './authStore';
+export { useCompanionStore } from './companionStore';
 export { useNavigationStore } from './navigationStore';
 export { useLocationStore } from './locationStore';
 export { useDeviceStore } from './deviceStore';

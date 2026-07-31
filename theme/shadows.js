@@ -6,7 +6,7 @@
  * elevation for Android.
  *
  * Usage:
- *   import { shadows } from '../theme';
+ *   import { shadows } from '@/theme';
  *   style={[styles.card, shadows.md]}
  */
 

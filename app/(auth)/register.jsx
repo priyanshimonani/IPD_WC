@@ -18,12 +18,12 @@ import {
 } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, spacing, typography, radius, shadows } from '../../theme';
-import { useAuthStore } from '../../store/authStore';
-import { Button, Input, PasswordInput } from '../../components/ui';
-import { AuthHeader, AuthCard } from '../../components/auth';
-import { Screen } from '../../components/layout';
-import { Heading, Title, Body, Caption } from '../../components/typography';
+import { colors, spacing, typography, radius, shadows } from '@/theme';
+import { useAuthStore } from '@/store/authStore';
+import { Button, Input, PasswordInput } from '@/components/ui';
+import { AuthHeader, AuthCard } from '@/components/auth';
+import { Screen } from '@/components/layout';
+import { Heading, Title, Body, Caption } from '@/components/typography';
 
 // ── Validation Helpers ─────────────────────────────────────────
 const isValidEmail = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e.trim());

@@ -6,7 +6,7 @@
 
 import React from 'react';
 import { Text, StyleSheet } from 'react-native';
-import { typography, colors } from '../../theme';
+import { typography, colors } from '@/theme';
 
 export default function Subtitle({
   children,

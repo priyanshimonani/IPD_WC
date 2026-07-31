@@ -5,7 +5,7 @@
  * Import icon names from here rather than hardcoding strings across the app.
  *
  * Usage:
- *   import { icons } from '../theme';
+ *   import { icons } from '@/theme';
  *   <Ionicons name={icons.heart} size={24} />
  */
 

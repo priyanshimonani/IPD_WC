@@ -26,7 +26,7 @@ import {
   StyleSheet,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, spacing, radius, typography } from '../../../theme';
+import { colors, spacing, radius, typography } from '@/theme';
 
 export default function Input({
   label,

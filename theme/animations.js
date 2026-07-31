@@ -5,7 +5,7 @@
  * All animations should be subtle, under 250ms, and purposeful.
  *
  * Usage:
- *   import { FADE_DURATION, SPRING_CONFIG } from '../theme';
+ *   import { FADE_DURATION, SPRING_CONFIG } from '@/theme';
  */
 
 /** Standard fade in/out duration (ms) */

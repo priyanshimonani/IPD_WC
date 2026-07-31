@@ -15,7 +15,7 @@
 import React, { useRef, useEffect } from 'react';
 import { Pressable, View, Text, StyleSheet, Animated } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, spacing, radius, shadows, typography } from '../../../theme';
+import { colors, spacing, radius, shadows, typography } from '@/theme';
 
 export default function RoleCard({
   icon,

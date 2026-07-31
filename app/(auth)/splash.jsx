@@ -15,7 +15,7 @@ import React, { useEffect, useRef } from 'react';
 import { View, Text, Animated, StyleSheet } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, spacing, typography, radius } from '../../theme';
+import { colors, spacing, typography, radius } from '@/theme';
 
 // ── WearCare Logo Mark ─────────────────────────────────────────
 function SplashLogo() {

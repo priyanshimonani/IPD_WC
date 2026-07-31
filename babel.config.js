@@ -1,9 +1,27 @@
 module.exports = function (api) {
   api.cache(true);
+
   return {
     presets: ['babel-preset-expo'],
     plugins: [
-      // Required for react-native-reanimated — must be listed last
+      [
+        'module-resolver',
+        {
+          root: ['./'],
+          alias: {
+            '@': './',
+          },
+          extensions: [
+            '.ios.js',
+            '.android.js',
+            '.js',
+            '.jsx',
+            '.json',
+          ],
+        },
+      ],
+
+      // MUST remain last
       'react-native-reanimated/plugin',
     ],
   };

@@ -33,7 +33,8 @@ export const useAuthStore = create((set) => ({
    * All downstream auth screens read this value from the store.
    */
   setRole: (role) => set({ role }),
-
+  login: (user, session) => set({ user, session }),
+  logout: () => set({ user: null, session: null }),
   setError: (error) => set({ error }),
   clearError: () => set({ error: null }),
 }));

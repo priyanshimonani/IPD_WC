@@ -7,7 +7,7 @@
  * - System fonts for maximum rendering fidelity
  *
  * Usage:
- *   import { typography } from '../theme';
+ *   import { typography } from '@/theme';
  *   style={typography.body}
  */
 

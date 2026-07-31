@@ -17,11 +17,11 @@ import {
 } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, spacing, typography } from '../../theme';
-import { Button, Input } from '../../components/ui';
-import { AuthHeader, AuthCard } from '../../components/auth';
-import { Screen, PageContainer } from '../../components/layout';
-import { Title, Body } from '../../components/typography';
+import { colors, spacing, typography } from '@/theme';
+import { Button, Input } from '@/components/ui';
+import { AuthHeader, AuthCard } from '@/components/auth';
+import { Screen, PageContainer } from '@/components/layout';
+import { Title, Body } from '@/components/typography';
 
 // ── Email Validation ───────────────────────────────────────────
 const isValidEmail = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e.trim());

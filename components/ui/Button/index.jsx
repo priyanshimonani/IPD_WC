@@ -26,7 +26,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, spacing, radius, typography } from '../../../theme';
+import { colors, spacing, radius, typography } from '@/theme';
 
 // ── Variant Definitions ────────────────────────────────────────
 const VARIANTS = {

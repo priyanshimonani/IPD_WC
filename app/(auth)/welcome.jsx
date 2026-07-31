@@ -16,9 +16,9 @@ import {
 } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, spacing, radius, typography, shadows } from '../../theme';
-import { Button } from '../../components/ui';
-import { Heading, Body, Caption } from '../../components/typography';
+import { colors, spacing, radius, typography, shadows } from '@/theme';
+import { Button } from '@/components/ui';
+import { Heading, Body, Caption } from '@/components/typography';
 
 // ── Healthcare Illustration ─────────────────────────────────────
 function HealthIllustration() {

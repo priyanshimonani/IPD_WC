@@ -5,7 +5,7 @@
  * Designed to reduce cognitive load and communicate reassurance.
  *
  * Usage:
- *   import { colors } from '../theme';
+ *   import { colors } from '@/theme';
  */
 
 export const colors = {

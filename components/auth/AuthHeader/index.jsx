@@ -16,10 +16,8 @@
 import React from 'react';
 import { View, Pressable, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, spacing, radius } from '../../../theme';
-import { Heading } from '../../typography';
-import { Body } from '../../typography';
-import { Caption } from '../../typography';
+import { colors, spacing, radius } from '@/theme';
+import { Heading, Body, Caption } from '@/components/typography';
 
 // ── WearCare Logo Mark ─────────────────────────────────────────
 function LogoMark({ size = 48 }) {

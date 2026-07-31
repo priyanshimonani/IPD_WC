@@ -5,7 +5,7 @@
  * Keeps visual rhythm consistent across every screen.
  *
  * Usage:
- *   import { spacing } from '../theme';
+ *   import { spacing } from '@/theme';
  *   paddingHorizontal: spacing.lg
  */
 

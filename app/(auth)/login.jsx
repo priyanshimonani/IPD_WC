@@ -19,12 +19,12 @@ import {
 } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, spacing, typography, radius } from '../../theme';
-import { useAuthStore } from '../../store/authStore';
-import { Button, Input, PasswordInput } from '../../components/ui';
-import { AuthHeader, AuthCard } from '../../components/auth';
-import { Screen, PageContainer } from '../../components/layout';
-import { Caption, Body } from '../../components/typography';
+import { colors, spacing, typography, radius } from '@/theme';
+import { useAuthStore } from '@/store/authStore';
+import { Button, Input, PasswordInput } from '@/components/ui';
+import { AuthHeader, AuthCard } from '@/components/auth';
+import { Screen, PageContainer } from '@/components/layout';
+import { Caption, Body } from '@/components/typography';
 
 // ── Email Validation ───────────────────────────────────────────
 const isValidEmail = (email) =>
@@ -54,6 +54,7 @@ function CheckboxRow({ checked, onToggle, label }) {
 
 export default function LoginScreen() {
   const role = useAuthStore((state) => state.role);
+  const login = useAuthStore((state) => state.login);
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -98,7 +99,18 @@ export default function LoginScreen() {
     if (!validate()) return;
     setLoading(true);
     // Stub: replace with authService.signIn(email, password)
-    setTimeout(() => setLoading(false), 1500);
+    setTimeout(() => {
+      setLoading(false);
+      const mockUser = { id: 'user_123', email, role };
+      const mockSession = { access_token: 'mock_token_123', user: mockUser };
+      if (login) login(mockUser, mockSession);
+
+      if (role === 'caretaker') {
+        router.replace('/(caretaker)/dashboard');
+      } else {
+        router.replace('/(senior)/home');
+      }
+    }, 1200);
   };
 
   const handleChangeRole = () => {

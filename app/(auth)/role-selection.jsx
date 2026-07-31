@@ -12,12 +12,12 @@ import React, { useState } from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, spacing, typography, radius, shadows } from '../../theme';
-import { useAuthStore } from '../../store/authStore';
-import { Button } from '../../components/ui';
-import { RoleCard } from '../../components/auth';
-import { Heading, Body, Caption } from '../../components/typography';
-import { Screen, PageContainer } from '../../components/layout';
+import { colors, spacing, typography, radius, shadows } from '@/theme';
+import { useAuthStore } from '@/store/authStore';
+import { Button } from '@/components/ui';
+import { RoleCard } from '@/components/auth';
+import { Heading, Body, Caption } from '@/components/typography';
+import { Screen, PageContainer } from '@/components/layout';
 
 const ROLES = [
   {

@@ -5,7 +5,7 @@
  * friendliness and approachability — important for seniors.
  *
  * Usage:
- *   import { radius } from '../theme';
+ *   import { radius } from '@/theme';
  *   borderRadius: radius.md
  */
 
