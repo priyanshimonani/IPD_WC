@@ -26,32 +26,60 @@ import {
   LinkedWearableCard,
 } from '@/components/senior';
 import { useCompanionStore, useAuthStore } from '@/store';
+import { authService } from '@/services/authService';
 
 export default function SeniorProfileScreen() {
   const router = useRouter();
   const senior = useCompanionStore((state) => state.senior);
   const caregiver = useCompanionStore((state) => state.caregiver);
   const logout = useAuthStore((state) => state.logout);
+const setRole = useAuthStore((state) => state.setRole);
 
   const [sosVisible, setSosVisible] = useState(false);
 
-  const handleLogout = () => {
-    Alert.alert(
-      'Switch Role or Log Out',
-      'Are you sure you want to log out of the Senior Experience?',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Log Out',
-          style: 'destructive',
-          onPress: () => {
-            if (logout) logout();
-            router.replace('/');
-          },
-        },
-      ]
-    );
-  };
+  const handleLogout = (mode = 'logout') => {
+  const title =
+    mode === 'switch'
+      ? 'Switch Account'
+      : 'Log Out';
+
+  const message =
+  mode === 'switch'
+    ? 'Switch to another WearCare account on this device?'
+    : 'You will be signed out and returned to the Senior sign-in screen.';
+
+  Alert.alert(
+    title,
+    message,
+    [
+      {
+        text: 'Cancel',
+        style: 'cancel',
+      },
+      {
+        text: mode === 'switch' ? 'Switch' : 'Log Out',
+        style: 'destructive',
+        onPress: async () => {
+  const result = await authService.logout();
+
+  if (!result.success) {
+    Alert.alert('Logout Failed', result.error);
+    return;
+  }
+
+  logout();
+
+  if (mode === 'switch') {
+    router.replace('/(auth)/role-selection');
+  } else {
+    setRole('senior');
+    router.replace('/(auth)/login');
+  }
+},
+      },
+    ]
+  );
+};
 
   return (
     <Screen style={styles.screen}>
@@ -79,20 +107,31 @@ export default function SeniorProfileScreen() {
 
         {/* 4. Settings Shortcut & Logout */}
         <View style={styles.buttonsWrap}>
-          <Button
-            label="App Settings"
-            onPress={() => router.push('/(senior)/settings')}
-            variant="outline"
-            fullWidth
-          />
-          <View style={styles.btnSpacer} />
-          <Button
-            label="Log Out / Switch Role"
-            onPress={handleLogout}
-            variant="ghost"
-            fullWidth
-          />
-        </View>
+  <Button
+    label="App Settings"
+    onPress={() => router.push('/(senior)/settings')}
+    variant="outline"
+    fullWidth
+  />
+
+  <View style={styles.btnSpacer} />
+
+  <Button
+    label="Switch Account"
+    onPress={() => handleLogout('switch')}
+    variant="secondary"
+    fullWidth
+  />
+
+  <View style={styles.btnSpacer} />
+
+  <Button
+    label="Log Out"
+    onPress={() => handleLogout('logout')}
+    variant="ghost"
+    fullWidth
+  />
+</View>
 
         <View style={styles.bottomSpacer} />
       </ScrollView>

@@ -35,7 +35,16 @@ export const useAuthStore = create((set) => ({
    */
   setRole: (role) => set({ role }),
   login: (user, session, profile) => set({ user, session,profile }),
-  logout: () => set({ user: null, session: null }),
+  
+  logout: () =>
+  set({
+    user: null,
+    session: null,
+    role: null,
+    error: null,
+    isLoading: false,
+  }),
+  
   setError: (error) => set({ error }),
   clearError: () => set({ error: null }),
 }));

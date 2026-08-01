@@ -6,9 +6,13 @@
  * using the custom accessible BottomNavigation bar.
  */
 
-import React from 'react';
-import { Tabs } from 'expo-router';
+import React, { useEffect, useState } from 'react';
+import { Tabs, router } from 'expo-router';
+import { ActivityIndicator, View } from 'react-native';
+
 import { BottomNavigation } from '@/components/senior';
+import { colors } from '@/theme';
+import { authService } from '@/services/authService';
 
 export default function SeniorLayout() {
   return (

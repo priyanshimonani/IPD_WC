@@ -22,6 +22,7 @@ import { Button, Input } from '@/components/ui';
 import { AuthHeader, AuthCard } from '@/components/auth';
 import { Screen, PageContainer } from '@/components/layout';
 import { Title, Body } from '@/components/typography';
+import { authService } from '@/services/authService';
 
 // ── Email Validation ───────────────────────────────────────────
 const isValidEmail = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e.trim());
@@ -74,23 +75,30 @@ export default function ForgotPasswordScreen() {
   const [isSuccess, setIsSuccess] = useState(false);
 
   const handleSend = async () => {
-    if (!email.trim()) {
-      setEmailError('Please enter your email address.');
-      return;
-    }
-    if (!isValidEmail(email)) {
-      setEmailError('Please enter a valid email address.');
-      return;
-    }
+  if (!email.trim()) {
+    setEmailError('Please enter your email address.');
+    return;
+  }
 
-    setEmailError('');
-    setLoading(true);
-    // Stub: replace with authService.sendPasswordReset(email)
-    setTimeout(() => {
-      setLoading(false);
-      setIsSuccess(true);
-    }, 1200);
-  };
+  if (!isValidEmail(email)) {
+    setEmailError('Please enter a valid email address.');
+    return;
+  }
+
+  setEmailError('');
+  setLoading(true);
+
+  const result = await authService.sendPasswordReset(email.trim());
+
+  setLoading(false);
+
+  if (!result.success) {
+    alert(result.error);
+    return;
+  }
+
+  setIsSuccess(true);
+};
 
   if (isSuccess) {
     return (

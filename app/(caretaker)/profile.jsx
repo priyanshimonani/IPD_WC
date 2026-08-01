@@ -14,6 +14,7 @@ import { Screen } from '@/components/layout';
 import { Title, Body, Label, Caption } from '@/components/typography';
 import { SectionHeader } from '@/components/senior';
 import { useCaregiverStore, useAuthStore } from '@/store';
+import { authService } from '@/services/authService';
 
 function InfoRow({ icon, label, value }) {
   return (
@@ -63,18 +64,33 @@ export default function CaretakerProfileScreen() {
   };
 
   const handleLogout = () => {
-    Alert.alert('Logout', 'Are you sure you want to logout?', [
-      { text: 'Cancel', style: 'cancel' },
+  Alert.alert(
+    'Log Out',
+    'Are you sure you want to log out of WearCare?',
+    [
       {
-        text: 'Logout',
+        text: 'Cancel',
+        style: 'cancel',
+      },
+      {
+        text: 'Log Out',
         style: 'destructive',
-        onPress: () => {
+        onPress: async () => {
+          const result = await authService.logout();
+
+          if (!result.success) {
+            Alert.alert('Logout Failed', result.error);
+            return;
+          }
+
           logout();
-          router.replace('/(auth)/login');
+
+          router.replace('/(auth)/role-selection');
         },
       },
-    ]);
-  };
+    ]
+  );
+};
 
   return (
     <Screen style={styles.screen}>

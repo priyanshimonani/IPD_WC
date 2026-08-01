@@ -16,7 +16,8 @@ import { View, Text, Animated, StyleSheet } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, spacing, typography, radius } from '@/theme';
-import { supabase } from '@/supabase/client';
+import { authService } from '@/services/authService';
+import { useAuthStore } from '@/store/authStore';
 
 
 // ── WearCare Logo Mark ─────────────────────────────────────────
@@ -35,15 +36,11 @@ function SplashLogo() {
 
 export default function SplashScreen() {
 
-  useEffect(() => {
-    console.log("Supabase Client:", supabase);
-  }, []);
-
-
   const logoOpacity = useRef(new Animated.Value(0)).current;
   const nameOpacity = useRef(new Animated.Value(0)).current;
   const taglineOpacity = useRef(new Animated.Value(0)).current;
   const logoScale = useRef(new Animated.Value(0.85)).current;
+  const login = useAuthStore((state) => state.login);
 
   useEffect(() => {
     // Staggered fade-in sequence
@@ -79,11 +76,40 @@ export default function SplashScreen() {
     ]).start();
 
     // Navigate after 2600ms total
-    const timer = setTimeout(() => {
-      router.replace('/(auth)/welcome');
-    }, 2600);
+    const timer = setTimeout(async () => {
+  // Check for an existing session
+  const sessionResult = await authService.getSession();
 
-    return () => clearTimeout(timer);
+  if (!sessionResult.success || !sessionResult.session) {
+    router.replace('/(auth)/welcome');
+    return;
+  }
+
+  // Fetch the user's profile
+  const profileResult = await authService.getProfile(
+    sessionResult.session.user.id
+  );
+
+  if (!profileResult.success || !profileResult.profile) {
+    router.replace('/(auth)/welcome');
+    return;
+  }
+
+  // Restore auth state
+  login(
+    sessionResult.session.user,
+    sessionResult.session
+  );
+
+  // Navigate based on role
+  if (profileResult.profile.role === 'caretaker') {
+    router.replace('/(caretaker)/dashboard');
+  } else {
+    router.replace('/(senior)/home');
+  }
+}, 2600);
+
+return () => clearTimeout(timer);
   }, [logoOpacity, logoScale, nameOpacity, taglineOpacity]);
 
   return (
