@@ -2,18 +2,18 @@
  * app/(senior)/location.jsx
  *
  * Senior Companion Live Location Screen.
- * Renders:
- * - Custom UI MiniMap illustration (Point 3, no Google Maps SDK needed)
- * - GPS accuracy & location sharing toggle (LocationStatusCard)
- * - Deeply reassuring layered SafeZoneCard (Point 7)
- * - Caregiver visibility confirmation
+ * Renders custom UI map illustration, GPS status, safe zone card,
+ * and caregiver location sharing toggle.
+ *
+ * No GPS SDK — all mock data. Future: replace with expo-location + Google Maps.
  */
 
-import React, { useState } from 'react';
-import { View, ScrollView, StyleSheet, Alert } from 'react-native';
-import { colors, spacing } from '@/theme';
+import React, { useState, useEffect, useRef } from 'react';
+import { View, ScrollView, StyleSheet, Alert, Animated } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { colors, spacing, radius } from '@/theme';
 import { Screen } from '@/components/layout';
-import { Title, Body } from '@/components/typography';
+import { Title, Body, Label, Caption } from '@/components/typography';
 import { Button } from '@/components/ui';
 import {
   MiniMap,
@@ -25,10 +25,82 @@ import {
 } from '@/components/senior';
 import { useCompanionStore } from '@/store';
 
+function GPSStatusRow({ accuracy, lastUpdated }) {
+  const pulseAnim = useRef(new Animated.Value(1)).current;
+
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulseAnim, { toValue: 1.6, duration: 800, useNativeDriver: true }),
+        Animated.timing(pulseAnim, { toValue: 1, duration: 800, useNativeDriver: true }),
+      ])
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [pulseAnim]);
+
+  return (
+    <View style={gpsStyles.row}>
+      <View style={gpsStyles.iconWrap}>
+        <Animated.View style={[gpsStyles.pulse, { transform: [{ scale: pulseAnim }] }]} />
+        <Ionicons name="wifi" size={20} color={colors.success} />
+      </View>
+      <View style={gpsStyles.textWrap}>
+        <Label style={gpsStyles.label}>GPS Active</Label>
+        <Caption style={gpsStyles.sub} color={colors.textSecondary}>
+          Accuracy: {accuracy} • Updated {lastUpdated}
+        </Caption>
+      </View>
+      <View style={gpsStyles.badge}>
+        <Caption style={gpsStyles.badgeText}>Live</Caption>
+      </View>
+    </View>
+  );
+}
+
+const gpsStyles = StyleSheet.create({
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: `${colors.success}10`,
+    borderRadius: radius.lg,
+    padding: spacing.md,
+    marginBottom: spacing.md,
+    borderWidth: 1,
+    borderColor: `${colors.success}30`,
+  },
+  iconWrap: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: `${colors.success}15`,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: spacing.md,
+  },
+  pulse: {
+    position: 'absolute',
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: `${colors.success}20`,
+  },
+  textWrap: { flex: 1 },
+  label: { fontWeight: '700', color: colors.success, marginBottom: 2 },
+  sub: { fontSize: 12 },
+  badge: {
+    backgroundColor: colors.success,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 3,
+    borderRadius: radius.full,
+  },
+  badgeText: { color: '#fff', fontWeight: '800', fontSize: 11 },
+});
+
 export default function SeniorLocationScreen() {
-  const senior = useCompanionStore((state) => state.senior);
-  const safeZone = useCompanionStore((state) => state.safeZone);
-  const caregiver = useCompanionStore((state) => state.caregiver);
+  const senior = useCompanionStore((s) => s.senior);
+  const safeZone = useCompanionStore((s) => s.safeZone);
+  const caregiver = useCompanionStore((s) => s.caregiver);
 
   const [isSharing, setIsSharing] = useState(true);
   const [sosVisible, setSosVisible] = useState(false);
@@ -39,8 +111,8 @@ export default function SeniorLocationScreen() {
       Alert.alert(
         next ? 'Location Sharing Resumed' : 'Location Sharing Paused',
         next
-          ? 'Sarah can now view your live GPS location.'
-          : 'Location sharing is paused. Sarah will only be notified if an emergency SOS is triggered.'
+          ? `${caregiver?.name || 'Sarah'} can now see your live GPS location.`
+          : 'Sharing paused. Sarah will only be notified on emergency SOS.'
       );
       return next;
     });
@@ -53,35 +125,41 @@ export default function SeniorLocationScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.header}>
-          <Title style={styles.pageTitle}>Live Location</Title>
+          <Title style={styles.pageTitle}>Location</Title>
           <Body color={colors.textSecondary}>
-            Current GPS tracking & safe zone status
+            Live safe zone status & GPS tracking
           </Body>
         </View>
 
-        {/* 1. Custom UI MiniMap Illustration (No SDK required) */}
+        {/* GPS status row */}
+        <GPSStatusRow
+          accuracy={safeZone?.accuracy || 'High (±4m)'}
+          lastUpdated={safeZone?.lastUpdated || '20 sec ago'}
+        />
+
+        {/* Custom map illustration */}
         <MiniMap
           height={260}
-          safeZoneName={safeZone.name || 'Greenwood Safe Zone'}
-          address={senior.address || '420 Elm Street, Greenwood'}
-          isSafe={safeZone.status === 'inside'}
+          safeZoneName={safeZone?.name || 'Greenwood Safe Zone'}
+          address={senior?.address || '420 Elm Street, Greenwood'}
+          isSafe={safeZone?.status === 'inside'}
         />
 
-        {/* 2. Layered, Reassuring Safe Zone Stack (Point 7) */}
+        {/* Safe zone status */}
         <SafeZoneCard
-          zoneName={safeZone.name || 'Greenwood Safe Zone'}
-          caregiverName={caregiver.name || 'Sarah'}
-          lastUpdated={safeZone.lastUpdated || 'Last updated 20 sec ago'}
-          isSafe={safeZone.status === 'inside'}
+          zoneName={safeZone?.name || 'Greenwood Safe Zone'}
+          caregiverName={caregiver?.name || 'Sarah'}
+          lastUpdated={safeZone?.lastUpdated || '20 sec ago'}
+          isSafe={safeZone?.status === 'inside'}
         />
 
-        {/* 3. Live GPS & Caregiver Sharing Card */}
+        {/* Location sharing */}
         <SectionHeader title="Location Sharing" />
         <LocationStatusCard
-          accuracy={safeZone.accuracy || 'High (±4m)'}
-          lastUpdated={safeZone.lastUpdated || '20 sec ago'}
+          accuracy={safeZone?.accuracy || 'High (±4m)'}
+          lastUpdated={safeZone?.lastUpdated || '20 sec ago'}
           isSharing={isSharing}
-          caregiverName={caregiver.name || 'Sarah'}
+          caregiverName={caregiver?.name || 'Sarah'}
         />
 
         <View style={styles.shareBtnWrap}>
@@ -103,10 +181,7 @@ export default function SeniorLocationScreen() {
         onCancel={() => setSosVisible(false)}
         onConfirm={() => {
           setSosVisible(false);
-          Alert.alert(
-            'Emergency Alert Sent',
-            'Sarah has been notified and emergency services are on standby.'
-          );
+          Alert.alert('Emergency Alert Sent', 'Sarah has been notified and emergency services are on standby.');
         }}
       />
     </Screen>
@@ -114,26 +189,14 @@ export default function SeniorLocationScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    backgroundColor: colors.background,
-  },
+  screen: { backgroundColor: colors.background },
   scrollContent: {
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.md,
-    paddingBottom: 100,
+    paddingBottom: 120,
   },
-  header: {
-    marginBottom: spacing.lg,
-  },
-  pageTitle: {
-    fontSize: 28,
-    fontWeight: '800',
-  },
-  shareBtnWrap: {
-    marginTop: spacing.sm,
-    marginBottom: spacing.xl,
-  },
-  bottomSpacer: {
-    height: spacing.xl,
-  },
+  header: { marginBottom: spacing.md },
+  pageTitle: { fontSize: 30, fontWeight: '800', marginBottom: 2 },
+  shareBtnWrap: { marginTop: spacing.sm, marginBottom: spacing.xl },
+  bottomSpacer: { height: spacing.xl },
 });

@@ -1,13 +1,13 @@
 /**
  * app/(senior)/journey.jsx
  *
- * Senior Companion Journey Screen (renamed from Navigation — Point 1).
- * Features two distinct modes:
- * 1. Destination Selection & Route Planning Mode
- * 2. Active Guidance Mode (DirectionCard + CurrentJourneyCard + Bottom Emergency Bar)
+ * Senior Companion Journey Screen.
+ * Two modes:
+ *   1. Destination Selection — search bar + saved places + route preview + map
+ *   2. Active Guidance — large direction arrow + journey overview + audio toggle
  *
- * Designed to consume future L, R, S, D ESP32 directional commands
- * without needing UI layout redesigns.
+ * ESP32-ready: direction state (L/R/S/D) driven by Zustand companionStore.
+ * Google Maps ready: MapContainer is a 1:1-replaceable placeholder.
  */
 
 import React, { useState } from 'react';
@@ -23,6 +23,11 @@ import {
   RouteCard,
   DirectionCard,
   CurrentJourneyCard,
+  MapContainer,
+  ArrivalCard,
+  AudioGuidanceToggle,
+  SearchDestination,
+  TransportSelector,
   SectionHeader,
   FloatingSOS,
   SOSModal,
@@ -32,101 +37,123 @@ import { useCompanionStore } from '@/store';
 
 export default function SeniorJourneyScreen() {
   const router = useRouter();
-  const destinations = useCompanionStore((state) => state.destinations);
-  const isGuidanceActive = useCompanionStore((state) => state.isGuidanceActive);
-  const activeDestination = useCompanionStore((state) => state.activeDestination);
-  const currentDirection = useCompanionStore((state) => state.currentDirection);
-  const directionText = useCompanionStore((state) => state.directionText);
-  const distanceToTurn = useCompanionStore((state) => state.distanceToTurn);
-  const startGuidance = useCompanionStore((state) => state.startGuidance);
-  const stopGuidance = useCompanionStore((state) => state.stopGuidance);
-  const setDirectionCommand = useCompanionStore((state) => state.setDirectionCommand);
+  const destinations = useCompanionStore((s) => s.destinations);
+  const isGuidanceActive = useCompanionStore((s) => s.isGuidanceActive);
+  const activeDestination = useCompanionStore((s) => s.activeDestination);
+  const currentDirection = useCompanionStore((s) => s.currentDirection);
+  const directionText = useCompanionStore((s) => s.directionText);
+  const distanceToTurn = useCompanionStore((s) => s.distanceToTurn);
+  const startGuidance = useCompanionStore((s) => s.startGuidance);
+  const stopGuidance = useCompanionStore((s) => s.stopGuidance);
+  const setDirectionCommand = useCompanionStore((s) => s.setDirectionCommand);
 
+  // Local UI state
   const [selectedDest, setSelectedDest] = useState(destinations[1] || destinations[0]);
+  const [travelMode, setTravelMode] = useState('walking');
+  const [audioEnabled, setAudioEnabled] = useState(true);
   const [sosVisible, setSosVisible] = useState(false);
 
-  const handleStartTrip = (dest) => {
-    const target = dest || selectedDest;
-    startGuidance(target);
+  const isArrived = currentDirection === 'D';
+  const dest = activeDestination || selectedDest;
+
+  const handleStartTrip = (target) => startGuidance(target || selectedDest);
+
+  const handleReturnHome = () => {
+    const home = destinations.find((d) => d.isHome) || destinations[0];
+    startGuidance(home);
   };
 
-  const handleStopTrip = () => {
+  const handleFinishJourney = () => {
     stopGuidance();
+    setDirectionCommand('R', '50 meters', 'Turn Right');
   };
 
-  // ── ACTIVE GUIDANCE MODE (Point 5, 11) ───────────────────────
+  // ── ACTIVE GUIDANCE MODE ──────────────────────────────────────
   if (isGuidanceActive) {
-    const dest = activeDestination || selectedDest;
-
     return (
       <Screen style={styles.screen}>
         <ScrollView
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
         >
-          {/* Active Direction Card (ESP32 L/R/S/D ready) */}
-          <DirectionCard
-            command={currentDirection}
-            instruction={directionText}
-            distance={distanceToTurn}
-          />
-
-          {/* Current Journey Overview & Progress Bar */}
-          <CurrentJourneyCard
-            destinationName={dest.title}
-            address={dest.address}
-            eta={dest.eta}
-            remainingDistance={dest.distance}
-            progress={0.45}
-          />
-
-          {/* Subtle Demo Buttons to cycle ESP32 commands (L / R / S / D) */}
-          <View style={styles.demoCommandRow}>
+          {/* Top banner to easily return to SearchDestination page */}
+          <View style={styles.guidanceHeader}>
             <Button
-              label="L"
-              size="small"
+              label="🔍  Search / Change Destination"
+              onPress={() => {
+                stopGuidance();
+                setDirectionCommand('R', '50 meters', 'Turn Right');
+              }}
               variant="outline"
-              onPress={() =>
-                setDirectionCommand('L', '30 meters', 'Turn Left onto Oak St')
-              }
-            />
-            <Button
-              label="R"
-              size="small"
-              variant="outline"
-              onPress={() =>
-                setDirectionCommand('R', '50 meters', 'Turn Right onto Elm St')
-              }
-            />
-            <Button
-              label="S"
-              size="small"
-              variant="outline"
-              onPress={() =>
-                setDirectionCommand('S', '200 meters', 'Continue Straight')
-              }
-            />
-            <Button
-              label="D"
-              size="small"
-              variant="primary"
-              onPress={() =>
-                setDirectionCommand(
-                  'D',
-                  'Arrived',
-                  'You have arrived at your destination'
-                )
-              }
+              fullWidth
             />
           </View>
+
+          {/* Arrival state: D command */}
+          {isArrived ? (
+            <ArrivalCard
+              destinationName={dest?.title}
+              onReturnHome={handleReturnHome}
+              onFinish={handleFinishJourney}
+            />
+          ) : (
+            <>
+              {/* Large direction arrow — ESP32 L/R/S/D ready */}
+              <DirectionCard
+                command={currentDirection}
+                instruction={directionText}
+                distance={distanceToTurn}
+              />
+
+              {/* Journey overview + progress bar */}
+              <CurrentJourneyCard
+                destinationName={dest?.title}
+                address={dest?.address}
+                eta={dest?.eta}
+                remainingDistance={dest?.distance}
+                progress={0.45}
+              />
+
+              {/* Audio guidance toggle — future TTS */}
+              <AudioGuidanceToggle
+                isEnabled={audioEnabled}
+                onToggle={() => setAudioEnabled((v) => !v)}
+              />
+
+              {/* Demo direction buttons (simulates ESP32 commands) */}
+              <SectionHeader title="Simulate ESP32 Commands (Demo)" />
+              <View style={styles.demoRow}>
+                {['L', 'R', 'S', 'D'].map((cmd) => (
+                  <Button
+                    key={cmd}
+                    label={cmd}
+                    size="small"
+                    variant={cmd === 'D' ? 'primary' : 'outline'}
+                    onPress={() => {
+                      const map = {
+                        L: ['L', '30m', 'Turn Left onto Oak St'],
+                        R: ['R', '50m', 'Turn Right onto Elm St'],
+                        S: ['S', '200m', 'Continue Straight'],
+                        D: ['D', 'Arrived', 'You have arrived'],
+                      };
+                      setDirectionCommand(...map[cmd]);
+                    }}
+                  />
+                ))}
+              </View>
+            </>
+          )}
         </ScrollView>
 
-        {/* Accessible Bottom Emergency Bar replaces Floating SOS (Point 11) */}
+        {/* Bottom emergency bar */}
         <EmergencyBar
           caregiverName="Sarah"
           caregiverPhone="+15550192831"
           onSOSPress={() => setSosVisible(true)}
-          onStopJourney={handleStopTrip}
+          onStopJourney={() => {
+            stopGuidance();
+            setDirectionCommand('R', '50 meters', 'Turn Right');
+          }}
         />
 
         <SOSModal
@@ -134,59 +161,75 @@ export default function SeniorJourneyScreen() {
           onCancel={() => setSosVisible(false)}
           onConfirm={() => {
             setSosVisible(false);
-            Alert.alert(
-              'Emergency Alert Sent',
-              'Sarah has been notified and emergency services are on standby.'
-            );
+            Alert.alert('Emergency Alert Sent', 'Sarah has been notified.');
           }}
         />
       </Screen>
     );
   }
 
-  // ── ROUTE PLANNING & DESTINATION SELECTION MODE ─────────────
+  // ── DESTINATION SELECTION MODE ────────────────────────────────
   return (
     <Screen style={styles.screen}>
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
+        {/* Header */}
         <View style={styles.header}>
           <Title style={styles.pageTitle}>Journey</Title>
           <Body color={colors.textSecondary}>
-            Where would you like to go safely today?
+            Where would you like to go today?
           </Body>
         </View>
 
-        {/* State Engine Next Step */}
-        <NextStepCard onActionPress={() => handleStartTrip(selectedDest)} />
-
-        {/* Selected Route Preview */}
-        <SectionHeader title="Selected Route" />
-        <RouteCard
-          title={selectedDest.title}
-          address={selectedDest.address}
-          eta={selectedDest.eta}
-          distance={selectedDest.distance}
-          travelMode="Walking"
+        {/* Search bar */}
+        <SearchDestination
+          destinations={destinations}
+          onSelectDestination={(d) => {
+            setSelectedDest(d);
+          }}
         />
 
-        <View style={styles.startBtnWrap}>
+        {/* Transport mode selector */}
+        <TransportSelector selected={travelMode} onSelect={setTravelMode} />
+
+        {/* State engine next step */}
+        <NextStepCard onActionPress={() => handleStartTrip(selectedDest)} />
+
+        {/* Placeholder map */}
+        <MapContainer
+          destinationName={selectedDest?.title}
+          eta={selectedDest?.eta}
+          distance={selectedDest?.distance}
+        />
+
+        {/* Route summary card */}
+        <SectionHeader title="Selected Route" />
+        <RouteCard
+          title={selectedDest?.title}
+          address={selectedDest?.address}
+          eta={selectedDest?.eta}
+          distance={selectedDest?.distance}
+          travelMode={travelMode === 'walking' ? 'Walking' : 'Car'}
+        />
+
+        {/* Start Journey CTA */}
+        <View style={styles.startWrap}>
           <Button
-            label={`Start Journey to ${selectedDest.title}`}
+            label={`Start Journey to ${selectedDest?.title}`}
             onPress={() => handleStartTrip(selectedDest)}
             variant="primary"
             fullWidth
           />
         </View>
 
-        {/* Saved Destinations */}
+        {/* Saved places */}
         <SectionHeader
           title="Saved Places"
           actionLabel="Manage"
           onActionPress={() => router.push('/(senior)/destinations')}
         />
-
         {destinations.map((place) => (
           <DestinationCard
             key={place.id}
@@ -196,14 +239,16 @@ export default function SeniorJourneyScreen() {
             distance={place.distance}
             icon={place.icon}
             isHome={place.isHome}
-            onNavigate={() => handleStartTrip(place)}
+            onNavigate={() => {
+              setSelectedDest(place);
+              handleStartTrip(place);
+            }}
           />
         ))}
 
         <View style={styles.bottomSpacer} />
       </ScrollView>
 
-      {/* Floating Emergency SOS */}
       <FloatingSOS onPress={() => setSosVisible(true)} />
 
       <SOSModal
@@ -211,10 +256,7 @@ export default function SeniorJourneyScreen() {
         onCancel={() => setSosVisible(false)}
         onConfirm={() => {
           setSosVisible(false);
-          Alert.alert(
-            'Emergency Alert Sent',
-            'Sarah has been notified and emergency services are on standby.'
-          );
+          Alert.alert('Emergency Alert Sent', 'Sarah has been notified.');
         }}
       />
     </Screen>
@@ -222,32 +264,22 @@ export default function SeniorJourneyScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    backgroundColor: colors.background,
-  },
+  screen: { backgroundColor: colors.background },
   scrollContent: {
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.md,
-    paddingBottom: 100,
+    paddingBottom: 120,
   },
-  header: {
-    marginBottom: spacing.lg,
+  guidanceHeader: {
+    marginBottom: spacing.md,
   },
-  pageTitle: {
-    fontSize: 28,
-    fontWeight: '800',
-  },
-  startBtnWrap: {
-    marginBottom: spacing.xl,
-  },
-  demoCommandRow: {
+  header: { marginBottom: spacing.md },
+  pageTitle: { fontSize: 30, fontWeight: '800', marginBottom: 2 },
+  startWrap: { marginBottom: spacing.xl },
+  demoRow: {
     flexDirection: 'row',
     justifyContent: 'space-around',
-    marginTop: spacing.sm,
     marginBottom: spacing.xl,
-    paddingHorizontal: spacing.sm,
   },
-  bottomSpacer: {
-    height: spacing.xl,
-  },
+  bottomSpacer: { height: spacing.xl },
 });

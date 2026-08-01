@@ -5,13 +5,13 @@
  * Allows adding, editing, or deleting saved places for quick journey guidance.
  */
 
-import React, { useState } from 'react';
+import React from 'react';
 import { View, ScrollView, StyleSheet, Alert, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, spacing, radius } from '@/theme';
+import { colors, spacing } from '@/theme';
 import { Screen } from '@/components/layout';
-import { Title, Body } from '@/components/typography';
+import { Title } from '@/components/typography';
 import { Button } from '@/components/ui';
 import { DestinationCard, EmptyState, SectionHeader } from '@/components/senior';
 import { useCompanionStore } from '@/store';

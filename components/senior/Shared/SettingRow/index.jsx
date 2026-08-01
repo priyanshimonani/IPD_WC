@@ -5,7 +5,7 @@
 import React from 'react';
 import { View, Switch, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, spacing, radius } from '@/theme';
+import { colors, spacing } from '@/theme';
 import { Subtitle, Body } from '@/components/typography';
 
 export function SettingRow({ icon, title, subtitle, value, onValueChange }) {

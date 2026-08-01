@@ -3,10 +3,14 @@
  *
  * WearCare Watch device status indicator for Senior Home.
  * Displays connection status, battery percentage, and last sync time.
+ *
+ * SMOOTH UI UPGRADE:
+ *   - Animated breathing pulse on connection status indicator dot
+ *   - Refined border and elevation shadow
  */
 
-import React from 'react';
-import { View, StyleSheet } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { View, StyleSheet, Animated } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, spacing, radius, shadows } from '@/theme';
 import { Body, Caption, Label } from '@/components/typography';
@@ -19,13 +23,33 @@ export default function DeviceStatusCard({
   style,
 }) {
   const statusColor = isConnected ? colors.success : colors.error;
+  const pulseAnim = useRef(new Animated.Value(1)).current;
+
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulseAnim, {
+          toValue: 1.5,
+          duration: 1000,
+          useNativeDriver: true,
+        }),
+        Animated.timing(pulseAnim, {
+          toValue: 1,
+          duration: 1000,
+          useNativeDriver: true,
+        }),
+      ])
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [pulseAnim]);
 
   return (
     <View style={[styles.card, style]}>
       <View style={styles.iconWrap}>
         <Ionicons
           name="watch"
-          size={24}
+          size={26}
           color={isConnected ? colors.primaryBlue : colors.textSecondary}
         />
       </View>
@@ -34,10 +58,13 @@ export default function DeviceStatusCard({
         <View style={styles.topRow}>
           <Label style={styles.deviceName}>{deviceName}</Label>
           <View style={styles.badgeRow}>
-            <View style={[styles.dot, { backgroundColor: statusColor }]} />
-            <Caption
-              style={[styles.statusText, { color: statusColor }]}
-            >
+            <Animated.View
+              style={[
+                styles.dot,
+                { backgroundColor: statusColor, transform: [{ scale: pulseAnim }] },
+              ]}
+            />
+            <Caption style={[styles.statusText, { color: statusColor }]}>
               {isConnected ? 'Connected' : 'Disconnected'}
             </Caption>
           </View>
@@ -47,7 +74,7 @@ export default function DeviceStatusCard({
           <View style={styles.batteryRow}>
             <Ionicons
               name={batteryLevel > 20 ? 'battery-charging' : 'battery-dead'}
-              size={14}
+              size={16}
               color={colors.textSecondary}
               style={styles.batteryIcon}
             />
@@ -65,9 +92,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: colors.surface,
-    borderRadius: radius.lg,
+    borderRadius: radius.xl,
     padding: spacing.md,
     marginBottom: spacing.lg,
+    borderWidth: 1,
+    borderColor: colors.divider,
     ...shadows.sm,
   },
   iconWrap: {
@@ -89,7 +118,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xs,
   },
   deviceName: {
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '700',
   },
   badgeRow: {
@@ -97,10 +126,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   dot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    marginRight: 4,
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
+    marginRight: 6,
   },
   statusText: {
     fontWeight: '700',
@@ -116,7 +145,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   batteryIcon: {
-    marginRight: 4,
+    marginRight: 5,
   },
   batteryText: {
     fontSize: 13,

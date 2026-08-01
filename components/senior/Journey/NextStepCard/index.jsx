@@ -3,15 +3,17 @@
  *
  * The Application's State Engine Driver (Point 2).
  * Answers: "What is the safest and most important thing the senior should do next?"
- * Progresses sequentially through daily milestones:
- *   0: Connect Watch -> 1: Take Medication -> 2: Leave for Appt -> 3: Return Home -> 4: Complete
+ *
+ * SMOOTH UI UPGRADE:
+ *   - Animated spring scale + opacity fade when step index changes
+ *   - Smooth press feedback on CTA button & reset icon
  */
 
-import React from 'react';
-import { View, Pressable, StyleSheet } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { View, Pressable, StyleSheet, Animated } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, spacing, radius, shadows } from '@/theme';
-import { Title, Subtitle, Body, Label } from '@/components/typography';
+import { Title, Body, Label } from '@/components/typography';
 import { Button } from '@/components/ui';
 import { useCompanionStore } from '@/store';
 
@@ -23,6 +25,32 @@ export default function NextStepCard({ style, onActionPress }) {
 
   const step = steps[currentStepIndex] || steps[0];
   const isComplete = currentStepIndex >= steps.length - 1;
+
+  // Smooth transition animations when changing steps
+  const fadeAnim = useRef(new Animated.Value(1)).current;
+  const translateYAnim = useRef(new Animated.Value(0)).current;
+  const prevStepRef = useRef(currentStepIndex);
+
+  useEffect(() => {
+    if (prevStepRef.current !== currentStepIndex) {
+      fadeAnim.setValue(0);
+      translateYAnim.setValue(8);
+      Animated.parallel([
+        Animated.timing(fadeAnim, {
+          toValue: 1,
+          duration: 320,
+          useNativeDriver: true,
+        }),
+        Animated.spring(translateYAnim, {
+          toValue: 0,
+          tension: 110,
+          friction: 9,
+          useNativeDriver: true,
+        }),
+      ]).start();
+      prevStepRef.current = currentStepIndex;
+    }
+  }, [currentStepIndex, fadeAnim, translateYAnim]);
 
   const handleCTA = () => {
     if (onActionPress) {
@@ -54,7 +82,10 @@ export default function NextStepCard({ style, onActionPress }) {
         {/* Subtle Reset/Restart control for demo & testing */}
         <Pressable
           onPress={resetDay}
-          style={styles.resetButton}
+          style={({ pressed }) => [
+            styles.resetButton,
+            pressed && styles.resetPressed,
+          ]}
           accessibilityLabel="Reset daily journey to start"
           hitSlop={12}
         >
@@ -62,14 +93,25 @@ export default function NextStepCard({ style, onActionPress }) {
         </Pressable>
       </View>
 
-      <Title style={styles.titleText}>{step.title}</Title>
-      <Body style={styles.subtitleText} color={colors.textSecondary}>
-        {step.subtitle}
-      </Body>
+      <Animated.View
+        style={{
+          opacity: fadeAnim,
+          transform: [{ translateY: translateYAnim }],
+        }}
+      >
+        <Title style={styles.titleText}>{step.title}</Title>
+        <Body style={styles.subtitleText} color={colors.textSecondary}>
+          {step.subtitle}
+        </Body>
+      </Animated.View>
 
       <View style={styles.ctaWrap}>
         <Button
-          label={isComplete ? 'Restart Day (Demo)' : step.actionLabel || 'Mark Complete'}
+          label={
+            isComplete
+              ? 'Restart Day (Demo)'
+              : step.actionLabel || 'Mark Complete'
+          }
           onPress={handleCTA}
           variant="primary"
           fullWidth
@@ -116,6 +158,10 @@ const styles = StyleSheet.create({
   },
   resetButton: {
     padding: spacing.xs,
+  },
+  resetPressed: {
+    opacity: 0.6,
+    transform: [{ scale: 0.92 }],
   },
   titleText: {
     fontSize: 24,

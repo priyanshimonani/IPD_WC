@@ -10,12 +10,12 @@
  */
 
 import React, { useState } from 'react';
-import { View, ScrollView, StyleSheet, Pressable, Alert } from 'react-native';
+import { View, ScrollView, StyleSheet, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+
 import { colors, spacing, radius, shadows } from '@/theme';
 import { Screen } from '@/components/layout';
-import { Title, Subtitle, Body, Label, Caption } from '@/components/typography';
+import { Title, Body } from '@/components/typography';
 import { Button } from '@/components/ui';
 import {
   SectionHeader,

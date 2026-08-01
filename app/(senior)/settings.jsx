@@ -16,14 +16,13 @@ import {
   ScrollView,
   StyleSheet,
   Pressable,
-  Switch,
   Alert,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, spacing, radius, shadows } from '@/theme';
 import { Screen } from '@/components/layout';
-import { Title, Subtitle, Body, Label } from '@/components/typography';
+import { Title, Label } from '@/components/typography';
 import { SectionHeader, SettingRow } from '@/components/senior';
 
 export default function SeniorSettingsScreen() {

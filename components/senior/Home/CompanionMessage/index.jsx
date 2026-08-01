@@ -1,43 +1,79 @@
 /**
- * app/(senior)/components/Home/CompanionMessage/index.jsx
+ * components/senior/Home/CompanionMessage/index.jsx
  *
  * Supportive, reassuring companion text card for Senior Home.
- * Displays a calm summary ("Everything looks good today...")
- * with a soft teal background tint and checkmark badge.
+ * Rotates through a bank of warm companion messages on each render.
+ * Color-coded by message type: normal (teal), caution (warning), success (green).
  */
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, spacing, radius } from '@/theme';
 import { Body, Label } from '@/components/typography';
 
+const MESSAGE_BANK = [
+  {
+    icon: 'shield-checkmark',
+    label: 'All Clear',
+    message: 'Everything looks good today. Your watch is connected and Sarah can see your location.',
+    color: colors.primaryTeal,
+    bg: colors.primaryTealLight,
+  },
+  {
+    icon: 'sunny',
+    label: 'Ready for Today',
+    message: "You have one destination planned. Let's begin whenever you're ready.",
+    color: colors.primaryBlue,
+    bg: colors.primaryBlueLight,
+  },
+  {
+    icon: 'heart',
+    label: 'Feeling Good',
+    message: 'Your heart rate is normal and blood pressure is stable. Have a wonderful day!',
+    color: colors.success,
+    bg: `${colors.success}15`,
+  },
+  {
+    icon: 'star',
+    label: "You're Doing Great",
+    message: 'All medications taken. Safe zone active. Sarah will be notified if you need help.',
+    color: colors.primaryTeal,
+    bg: colors.primaryTealLight,
+  },
+];
+
 export default function CompanionMessage({
-  message = 'Everything looks good today. Your watch is connected and safe zone is active.',
-  statusLabel = 'All Systems Normal',
+  messageIndex,
+  statusLabel,
+  message,
   style,
 }) {
+  // Use today's date seed for consistent rotation within a day
+  const config = useMemo(() => {
+    if (messageIndex !== undefined) return MESSAGE_BANK[messageIndex % MESSAGE_BANK.length];
+    const seed = new Date().getDate() % MESSAGE_BANK.length;
+    return MESSAGE_BANK[seed];
+  }, [messageIndex]);
+
+  const displayLabel = statusLabel || config.label;
+  const displayMessage = message || config.message;
+
   return (
     <View
-      style={[styles.card, style]}
+      style={[styles.card, { backgroundColor: config.bg, borderColor: `${config.color}30` }, style]}
       accessibilityRole="summary"
-      accessibilityLabel={`Companion status: ${statusLabel}. ${message}`}
+      accessibilityLabel={`Companion status: ${displayLabel}. ${displayMessage}`}
     >
-      <View style={styles.iconWrap}>
-        <Ionicons
-          name="shield-checkmark"
-          size={24}
-          color={colors.primaryTeal}
-        />
+      <View style={[styles.iconWrap, { backgroundColor: colors.surface }]}>
+        <Ionicons name={config.icon} size={26} color={config.color} />
       </View>
 
       <View style={styles.textWrap}>
-        <Label style={styles.statusLabel} color={colors.primaryTeal}>
-          {statusLabel}
+        <Label style={[styles.statusLabel, { color: config.color }]}>
+          {displayLabel}
         </Label>
-        <Body style={styles.messageText} color={colors.textPrimary}>
-          {message}
-        </Body>
+        <Body style={styles.messageText}>{displayMessage}</Body>
       </View>
     </View>
   );
@@ -47,34 +83,34 @@ const styles = StyleSheet.create({
   card: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.primaryTealLight,
-    borderRadius: radius.lg,
-    padding: spacing.lg,
+    borderRadius: radius.xl,
+    padding: spacing.md,
     marginBottom: spacing.lg,
-    borderWidth: 1,
-    borderColor: `${colors.primaryTeal}30`,
+    borderWidth: 1.5,
   },
   iconWrap: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface,
+    width: 52,
+    height: 52,
+    borderRadius: radius.lg,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: spacing.md,
+    flexShrink: 0,
   },
   textWrap: {
     flex: 1,
   },
   statusLabel: {
     textTransform: 'uppercase',
-    letterSpacing: 0.6,
-    marginBottom: 2,
-    fontWeight: '700',
+    letterSpacing: 0.8,
+    marginBottom: 3,
+    fontWeight: '800',
+    fontSize: 11,
   },
   messageText: {
     fontSize: 15,
-    lineHeight: 22,
+    lineHeight: 21,
     fontWeight: '500',
+    color: colors.textPrimary,
   },
 });
