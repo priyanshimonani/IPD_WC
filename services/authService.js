@@ -1,29 +1,167 @@
-/**
- * services/authService.js – Authentication Service (Placeholder)
- *
- * Handles all authentication operations via Supabase Auth.
- *
- * Future responsibilities:
- * - Sign up with email + password
- * - Sign in with email + password
- * - Sign out and session cleanup
- * - Retrieve current session / user
- * - Password reset flow (send reset email)
- * - Listen to auth state changes (onAuthStateChange)
- * - Role assignment: 'senior' vs 'caretaker'
- *
- * Usage:
- *   import { authService } from '@/services/authService';
- */
-
-// import { supabase } from '@/supabase/client';
+import { supabase } from '@/supabase/client';
 
 export const authService = {
-  // TODO: signUp(email, password, role)
-  // TODO: signIn(email, password)
-  // TODO: signOut()
-  // TODO: getSession()
-  // TODO: getCurrentUser()
-  // TODO: sendPasswordReset(email)
-  // TODO: onAuthStateChange(callback)
+  /**
+   * Register a new WearCare user
+   */
+  async register({ fullName, email, phone, password, role }) {
+    try {
+      // Step 1: Create authentication user
+      const { data: authData, error: authError } =
+        await supabase.auth.signUp({
+          email,
+          password,
+        });
+
+      if (authError) {
+        return {
+          success: false,
+          error: authError.message,
+        };
+      }
+
+      const user = authData.user;
+
+      if (!user) {
+        return {
+          success: false,
+          error: 'User creation failed.',
+        };
+      }
+
+      // Step 2: Create profile
+      const { error: profileError } = await supabase
+        .from('profiles')
+        .insert({
+          id: user.id,
+          full_name: fullName,
+          email,
+          phone,
+          role,
+        });
+
+      if (profileError) {
+        return {
+          success: false,
+          error: profileError.message,
+        };
+      }
+
+      return {
+        success: true,
+        user,
+        session: authData.session,
+      };
+    } catch (err) {
+      return {
+        success: false,
+        error: err.message,
+      };
+    }
+  },
+
+  /**
+   * Login
+   */
+  async login({ email, password }) {
+    try {
+      const { data, error } =
+        await supabase.auth.signInWithPassword({
+          email,
+          password,
+        });
+
+      if (error) {
+        return {
+          success: false,
+          error: error.message,
+        };
+      }
+
+      return {
+        success: true,
+        user: data.user,
+        session: data.session,
+      };
+    } catch (err) {
+      return {
+        success: false,
+        error: err.message,
+      };
+    }
+  },
+
+  /**
+   * Logout
+   */
+  async logout() {
+    const { error } = await supabase.auth.signOut();
+
+    return {
+      success: !error,
+      error: error?.message ?? null,
+    };
+  },
+
+  /**
+   * Get current session
+   */
+  async getSession() {
+    const { data, error } = await supabase.auth.getSession();
+
+    return {
+      success: !error,
+      session: data.session,
+      error: error?.message ?? null,
+    };
+  },
+
+  /**
+   * Get authenticated user
+   */
+  async getCurrentUser() {
+    const { data, error } = await supabase.auth.getUser();
+
+    return {
+      success: !error,
+      user: data.user,
+      error: error?.message ?? null,
+    };
+  },
+
+  /**
+   * Fetch profile
+   */
+  async getProfile(userId) {
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('*')
+      .eq('id', userId)
+      .single();
+
+    return {
+      success: !error,
+      profile: data,
+      error: error?.message ?? null,
+    };
+  },
+
+  /**
+   * Password reset
+   */
+  async sendPasswordReset(email) {
+    const { error } = await supabase.auth.resetPasswordForEmail(email);
+
+    return {
+      success: !error,
+      error: error?.message ??null,
+    };
+  },
+
+  /**
+   * Listen for auth changes
+   */
+  onAuthStateChange(callback) {
+    return supabase.auth.onAuthStateChange(callback);
+  },
 };

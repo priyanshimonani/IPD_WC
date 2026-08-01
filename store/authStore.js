@@ -21,6 +21,7 @@ import { create } from 'zustand';
 export const useAuthStore = create((set) => ({
   // ── State ───────────────────────────────────────────────────
   user: null,
+  profile: null,
   session: null,
   role: null,       // 'senior' | 'caretaker'
   isLoading: false,
@@ -33,7 +34,7 @@ export const useAuthStore = create((set) => ({
    * All downstream auth screens read this value from the store.
    */
   setRole: (role) => set({ role }),
-  login: (user, session) => set({ user, session }),
+  login: (user, session, profile) => set({ user, session,profile }),
   logout: () => set({ user: null, session: null }),
   setError: (error) => set({ error }),
   clearError: () => set({ error: null }),

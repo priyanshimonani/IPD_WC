@@ -16,6 +16,8 @@ import { View, Text, Animated, StyleSheet } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, spacing, typography, radius } from '@/theme';
+import { supabase } from '@/supabase/client';
+
 
 // ── WearCare Logo Mark ─────────────────────────────────────────
 function SplashLogo() {
@@ -32,6 +34,12 @@ function SplashLogo() {
 }
 
 export default function SplashScreen() {
+
+  useEffect(() => {
+    console.log("Supabase Client:", supabase);
+  }, []);
+
+
   const logoOpacity = useRef(new Animated.Value(0)).current;
   const nameOpacity = useRef(new Animated.Value(0)).current;
   const taglineOpacity = useRef(new Animated.Value(0)).current;

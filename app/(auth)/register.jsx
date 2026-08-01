@@ -7,6 +7,7 @@
  */
 
 import React, { useState } from 'react';
+import { authService } from '@/services/authService';
 import {
   View,
   Text,
@@ -140,14 +141,27 @@ export default function RegisterScreen() {
   };
 
   const handleCreateAccount = async () => {
-    if (!validate()) return;
-    setLoading(true);
-    // Stub: replace with authService.signUp(email, password, { fullName, phone, role })
-    setTimeout(() => {
-      setLoading(false);
-      setIsSuccess(true);
-    }, 1500);
-  };
+  if (!validate()) return;
+
+  setLoading(true);
+
+  const result = await authService.register({
+    fullName,
+    email,
+    phone,
+    password,
+    role,
+  });
+
+  setLoading(false);
+
+  if (!result.success) {
+    alert(result.error);
+    return;
+  }
+
+  setIsSuccess(true);
+};
 
   if (isSuccess) {
     return (
