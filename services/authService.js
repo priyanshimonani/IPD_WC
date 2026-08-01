@@ -64,32 +64,43 @@ export const authService = {
    * Login
    */
   async login({ email, password }) {
-    try {
-      const { data, error } =
-        await supabase.auth.signInWithPassword({
-          email,
-          password,
-        });
+  try {
+    // Step 1 - Authenticate
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    });
 
-      if (error) {
-        return {
-          success: false,
-          error: error.message,
-        };
-      }
-
-      return {
-        success: true,
-        user: data.user,
-        session: data.session,
-      };
-    } catch (err) {
+    if (error) {
       return {
         success: false,
-        error: err.message,
+        error: error.message,
       };
     }
-  },
+
+    // Step 2 - Fetch profile
+    const profileResult = await this.getProfile(data.user.id);
+
+    if (!profileResult.success) {
+      return {
+        success: false,
+        error: profileResult.error,
+      };
+    }
+
+    return {
+      success: true,
+      user: data.user,
+      session: data.session,
+      profile: profileResult.profile,
+    };
+  } catch (err) {
+    return {
+      success: false,
+      error: err.message,
+    };
+  }
+},
 
   /**
    * Logout

@@ -25,6 +25,7 @@ import { Button, Input, PasswordInput } from '@/components/ui';
 import { AuthHeader, AuthCard } from '@/components/auth';
 import { Screen, PageContainer } from '@/components/layout';
 import { Body } from '@/components/typography';
+import { authService } from '@/services/authService';
 
 // ── Email Validation ───────────────────────────────────────────
 const isValidEmail = (email) =>
@@ -96,22 +97,30 @@ export default function LoginScreen() {
   };
 
   const handleLogin = async () => {
-    if (!validate()) return;
-    setLoading(true);
-    // Stub: replace with authService.signIn(email, password)
-    setTimeout(() => {
-      setLoading(false);
-      const mockUser = { id: 'user_123', email, role };
-      const mockSession = { access_token: 'mock_token_123', user: mockUser };
-      if (login) login(mockUser, mockSession);
+  if (!validate()) return;
 
-      if (role === 'caretaker') {
-        router.replace('/(caretaker)/dashboard');
-      } else {
-        router.replace('/(senior)/home');
-      }
-    }, 1200);
-  };
+  setLoading(true);
+
+  const result = await authService.login({
+    email,
+    password,
+  });
+
+  setLoading(false);
+
+  if (!result.success) {
+    alert(result.error);
+    return;
+  }
+
+  login(result.user, result.session);
+
+  if (result.profile.role === 'caretaker') {
+    router.replace('/(caretaker)/dashboard');
+  } else {
+    router.replace('/(senior)/home');
+  }
+};
 
   const handleChangeRole = () => {
     router.replace('/(auth)/role-selection');
