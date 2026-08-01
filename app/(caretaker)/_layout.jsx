@@ -1,18 +1,21 @@
-import { Stack } from 'expo-router';
-
 /**
- * Caretaker route group layout.
- * Contains: dashboard, liveLocation, alerts, linkedUsers, safeZone, profile
+ * app/(caretaker)/_layout.jsx
  *
- * TODO: Add auth guard — redirect to (auth)/login if no valid session.
- * TODO: Verify user role === 'caretaker', redirect seniors to (senior)/home.
+ * Caretaker Command Center layout.
+ * Tab-based navigation with CaretakerBottomNavigation.
+ * Modal stack routes (medication, editMedication) can be pushed on top.
  */
+
+import { Tabs } from 'expo-router';
+import CaretakerBottomNavigation from '@/components/caretaker/Shared/BottomNavigation';
+
 export default function CaretakerLayout() {
   return (
-    <Stack
+    <Tabs
+      tabBar={(props) => <CaretakerBottomNavigation {...props} />}
       screenOptions={{
         headerShown: false,
-        animation: 'slide_from_right',
+        animation: 'shift',
       }}
     />
   );

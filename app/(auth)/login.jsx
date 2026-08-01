@@ -24,7 +24,7 @@ import { useAuthStore } from '@/store/authStore';
 import { Button, Input, PasswordInput } from '@/components/ui';
 import { AuthHeader, AuthCard } from '@/components/auth';
 import { Screen, PageContainer } from '@/components/layout';
-import { Caption, Body } from '@/components/typography';
+import { Body } from '@/components/typography';
 
 // ── Email Validation ───────────────────────────────────────────
 const isValidEmail = (email) =>

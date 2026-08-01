@@ -1,46 +1,64 @@
 /**
- * store/alertStore.js – Alert Zustand Store (Placeholder)
+ * store/alertStore.js — WearCare Alert Zustand Store
  *
- * Manages emergency alerts and notifications state.
- *
- * Future state shape:
- *   activeAlerts    – list of unacknowledged alerts
- *   alertHistory    – full historical alert list (paginated)
- *   hasNewAlert     – true when a new unread alert arrives (for badge)
- *   isLoading       – true while fetching from Supabase
- *
- * Alert shape:
- *   { id, type: 'sos'|'fall'|'safeZone', userId, location, timestamp, acknowledged }
- *
- * Future actions:
- *   addAlert(alert)
- *   acknowledgeAlert(alertId)
- *   setAlertHistory(alerts)
- *   clearActiveAlerts()
- *   setHasNewAlert(bool)
+ * Full mock data with acknowledge / resolve / dismiss actions.
+ * Future: replace with Supabase Realtime subscription.
  */
 
 import { create } from 'zustand';
+import { MOCK_ALERTS } from '@/data';
 
-export const useAlertStore = create((set) => ({
+export const useAlertStore = create((set, get) => ({
   // ── State ──────────────────────────────────────────────────
-  activeAlerts: [],
-  alertHistory: [],
-  hasNewAlert: false,
+  alerts: MOCK_ALERTS,
+  hasNewAlert: MOCK_ALERTS.some((a) => !a.isResolved),
   isLoading: false,
 
-  // ── Actions (placeholder stubs) ───────────────────────────
+  // ── Computed ───────────────────────────────────────────────
+  getActiveAlerts: () => get().alerts.filter((a) => !a.isResolved),
+  getResolvedAlerts: () => get().alerts.filter((a) => a.isResolved),
+  getCriticalAlerts: () =>
+    get().alerts.filter((a) => !a.isResolved && a.priority === 'critical'),
+
+  // ── Actions ────────────────────────────────────────────────
+  /** Add a new incoming alert (future: called from Supabase Realtime) */
   addAlert: (alert) =>
-    set((state) => ({
-      activeAlerts: [alert, ...state.activeAlerts],
+    set((s) => ({
+      alerts: [alert, ...s.alerts],
       hasNewAlert: true,
     })),
-  acknowledgeAlert: (alertId) =>
-    set((state) => ({
-      activeAlerts: state.activeAlerts.filter((a) => a.id !== alertId),
-    })),
-  setAlertHistory: (alerts) => set({ alertHistory: alerts }),
-  clearActiveAlerts: () => set({ activeAlerts: [], hasNewAlert: false }),
-  setHasNewAlert: (value) => set({ hasNewAlert: value }),
-  // TODO: implement real-time subscription integration
+
+  /** Resolve an alert — marks it handled */
+  resolveAlert: (alertId) => {
+    const { caregiver } = get();
+    set((s) => ({
+      alerts: s.alerts.map((a) =>
+        a.id === alertId
+          ? {
+              ...a,
+              isResolved: true,
+              resolvedAt: new Date().toISOString(),
+              resolvedBy: 'caregiver_sarah',
+            }
+          : a
+      ),
+    }));
+    // TODO: await alertService.resolveAlert(alertId, caregiverId);
+  },
+
+  /** Dismiss an alert without resolving */
+  dismissAlert: (alertId) => {
+    set((s) => ({
+      alerts: s.alerts.filter((a) => a.id !== alertId),
+    }));
+    // TODO: await alertService.dismissAlert(alertId);
+  },
+
+  clearHasNewAlert: () => set({ hasNewAlert: false }),
+
+  setAlerts: (alerts) =>
+    set({
+      alerts,
+      hasNewAlert: alerts.some((a) => !a.isResolved),
+    }),
 }));

@@ -1,33 +1,101 @@
-import { View, Text, StyleSheet } from 'react-native';
-
 /**
- * Live Location Screen – Placeholder
+ * app/(caretaker)/location.jsx
  *
- * This screen shows the caretaker the real-time location of a linked senior.
- *
- * Future implementation:
- * - Full-screen map centered on the senior's current GPS position
- * - Real-time location updates via Supabase Realtime
- * - Safe zone boundary overlay on the map
- * - Location accuracy indicator
- * - Speed and heading display
- * - Location history trail (breadcrumb path)
- * - Last updated timestamp
+ * Caregiver Location screen — mock map + safe zones management.
+ * Future: replace CaretakerMapPlaceholder with react-native-maps MapView.
  */
-export default function LiveLocationScreen() {
+
+import React from 'react';
+import { View, ScrollView, StyleSheet, Alert } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { colors, spacing, radius } from '@/theme';
+import { Screen } from '@/components/layout';
+import { Title, Body } from '@/components/typography';
+import { CaretakerMapPlaceholder, SafeZoneCard } from '@/components/caretaker';
+import { SectionHeader } from '@/components/senior';
+import { useCaregiverStore } from '@/store';
+
+export default function CaretakerLocationScreen() {
+  const safeZones = useCaregiverStore((s) => s.safeZones);
+  const linkedSeniors = useCaregiverStore((s) => s.linkedSeniors);
+  const senior = linkedSeniors[0];
+
+  const handleAddZone = () => {
+    Alert.alert(
+      'Add Safe Zone',
+      'Safe zone creation form — GPS integration coming soon.',
+      [{ text: 'OK' }]
+    );
+  };
+
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Live Location Screen</Text>
-      <Text style={styles.description}>
-        This screen will display the real-time GPS location of a linked senior
-        on a map with safe zone overlay and location history trail.
-      </Text>
-    </View>
+    <Screen style={styles.screen}>
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.pageHeader}>
+          <Title style={styles.pageTitle}>Location</Title>
+          <Body color={colors.textSecondary}>
+            Eleanor's current location and safe zones.
+          </Body>
+        </View>
+
+        {/* Mock map */}
+        <SectionHeader title="Current Location" />
+        <CaretakerMapPlaceholder
+          seniorName={senior?.name || 'Eleanor'}
+          address={senior?.address || '420 Elm Street, Greenwood'}
+          status={senior?.status || 'safe'}
+          height={240}
+        />
+
+        {/* Location info card */}
+        <View style={styles.infoCard}>
+          <View style={styles.infoRow}>
+            <Ionicons name="location" size={16} color={colors.primaryBlue} />
+            <Body style={styles.infoText}>{senior?.address || '420 Elm Street, Greenwood'}</Body>
+          </View>
+          <View style={styles.infoRow}>
+            <Ionicons name="time-outline" size={16} color={colors.primaryTeal} />
+            <Body style={styles.infoText}>Last updated: {senior?.lastSeen || '2 min ago'}</Body>
+          </View>
+          <View style={styles.infoRow}>
+            <Ionicons name="shield-checkmark" size={16} color={colors.success} />
+            <Body style={[styles.infoText, { color: colors.success }]}>Inside safe zone: Home</Body>
+          </View>
+        </View>
+
+        {/* Safe zones */}
+        <SectionHeader
+          title="Safe Zones"
+          actionLabel="+ Add Zone"
+          onActionPress={handleAddZone}
+        />
+        {safeZones.map((zone) => (
+          <SafeZoneCard
+            key={zone.id}
+            zone={zone}
+            onEdit={() => Alert.alert('Edit Safe Zone', 'GPS zone editor — coming soon.')}
+          />
+        ))}
+
+        <View style={{ height: 80 }} />
+      </ScrollView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24, backgroundColor: '#fff' },
-  title: { fontSize: 24, fontWeight: '700', marginBottom: 12, color: '#1a1a2e' },
-  description: { fontSize: 15, color: '#6c757d', textAlign: 'center', lineHeight: 22 },
+  screen: { backgroundColor: colors.background },
+  scrollContent: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: 120 },
+  pageHeader: { marginBottom: spacing.md },
+  pageTitle: { fontSize: 28, fontWeight: '800', marginBottom: 2 },
+  infoCard: {
+    backgroundColor: colors.surface, borderRadius: radius.xl,
+    padding: spacing.md, marginBottom: spacing.md,
+    borderWidth: 1, borderColor: colors.divider, gap: spacing.xs,
+  },
+  infoRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  infoText: { fontSize: 14, fontWeight: '600' },
 });

@@ -1,31 +1,62 @@
-import { View, Text, StyleSheet } from 'react-native';
-
 /**
- * Linked Users Screen – Placeholder
+ * app/(caretaker)/linkedUsers.jsx
  *
- * This screen manages the caretaker's linked senior users.
- *
- * Future implementation:
- * - List of linked senior accounts with connection status
- * - Invite new senior user via email / QR code
- * - Remove / unlink a senior user
- * - View individual senior profile and device info
- * - Manage caretaker permissions per senior (view location, receive alerts)
+ * Caregiver "Senior" tab — linked seniors list + medication overview.
  */
+
+import React from 'react';
+import { View, ScrollView, StyleSheet } from 'react-native';
+import { useRouter } from 'expo-router';
+import { colors, spacing } from '@/theme';
+import { Screen } from '@/components/layout';
+import { Title, Body } from '@/components/typography';
+import { LinkedSeniorCard, MedicationScheduleCard } from '@/components/caretaker';
+import { SectionHeader } from '@/components/senior';
+import { useCaregiverStore, useMedicationStore } from '@/store';
+
 export default function LinkedUsersScreen() {
+  const router = useRouter();
+  const linkedSeniors = useCaregiverStore((s) => s.linkedSeniors);
+  const medications = useMedicationStore((s) => s.medications);
+
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Linked Users Screen</Text>
-      <Text style={styles.description}>
-        This screen will display all senior users linked to the caretaker's account,
-        with options to add, remove, or manage permissions.
-      </Text>
-    </View>
+    <Screen style={styles.screen}>
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.pageHeader}>
+          <Title style={styles.pageTitle}>Senior</Title>
+          <Body color={colors.textSecondary}>
+            Linked senior profiles and medication overview.
+          </Body>
+        </View>
+
+        <SectionHeader title="Linked Seniors" />
+        {linkedSeniors.map((senior) => (
+          <LinkedSeniorCard
+            key={senior.id}
+            senior={senior}
+            onPress={() => {}}
+          />
+        ))}
+
+        <SectionHeader
+          title="Today's Medications"
+          actionLabel="Manage"
+          onActionPress={() => router.push('/(caretaker)/medication')}
+        />
+        <MedicationScheduleCard medications={medications} />
+
+        <View style={{ height: 80 }} />
+      </ScrollView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24, backgroundColor: '#fff' },
-  title: { fontSize: 24, fontWeight: '700', marginBottom: 12, color: '#1a1a2e' },
-  description: { fontSize: 15, color: '#6c757d', textAlign: 'center', lineHeight: 22 },
+  screen: { backgroundColor: colors.background },
+  scrollContent: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: 120 },
+  pageHeader: { marginBottom: spacing.md },
+  pageTitle: { fontSize: 28, fontWeight: '800', marginBottom: 2 },
 });

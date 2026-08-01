@@ -5,8 +5,9 @@
  * Answers: "What is the safest and most important thing I should do next?"
  *
  * Layout Order:
- *   GreetingCard → CompanionMessage → NextStepCard → QuickActions
- *   → DailyJourneyCard (Today's Journey) → HealthSummaryCard → DeviceStatusCard
+ *   GreetingCard → CompanionMessage → NextStepCard
+ *   → Quick Actions → My Medications (read-only, caregiver-managed)
+ *   → Today's Journey → Health → Wearable Device
  */
 
 import React, { useState } from 'react';
@@ -25,8 +26,9 @@ import {
   SOSModal,
   SectionHeader,
   QuickActions,
+  MedicationCard,
 } from '@/components/senior';
-import { useCompanionStore } from '@/store';
+import { useCompanionStore, useMedicationStore } from '@/store';
 
 export default function SeniorHomeScreen() {
   const router = useRouter();
@@ -35,8 +37,20 @@ export default function SeniorHomeScreen() {
   const startGuidance = useCompanionStore((s) => s.startGuidance);
   const stopGuidance = useCompanionStore((s) => s.stopGuidance);
   const destinations = useCompanionStore((s) => s.destinations);
+  const medications = useMedicationStore((s) => s.medications);
 
   const [sosVisible, setSosVisible] = useState(false);
+
+  // Build the medication due list: active meds not yet taken, for today's times
+  const dueMedications = [];
+  medications.forEach((med) => {
+    if (med.status !== 'active') return;
+    med.times.forEach((timeSlot) => {
+      if (!med.takenToday[timeSlot]) {
+        dueMedications.push({ med, timeSlot });
+      }
+    });
+  });
 
   const handleVoicePress = () => {
     Alert.alert(
@@ -48,7 +62,6 @@ export default function SeniorHomeScreen() {
   const handleQuickAction = (action) => {
     switch (action) {
       case 'go':
-        // Ensure guidance mode is reset so user directly reaches destination search page
         stopGuidance();
         return router.push('/(senior)/journey');
       case 'find':
@@ -88,22 +101,36 @@ export default function SeniorHomeScreen() {
         {/* 3. Primary state engine — most important next action */}
         <NextStepCard onActionPress={handleStepAction} />
 
-        {/* 4. Quick action grid (moved above Today's Journey) */}
+        {/* 4. Quick action grid (above Today's Journey) */}
         <SectionHeader title="Quick Actions" />
         <QuickActions onActionPress={handleQuickAction} />
 
-        {/* 5. Today's journey timeline */}
+        {/* 5. My Medications — read-only, caregiver-managed */}
+        {dueMedications.length > 0 && (
+          <>
+            <SectionHeader title="My Medications" />
+            {dueMedications.map(({ med, timeSlot }) => (
+              <MedicationCard
+                key={`${med.id}_${timeSlot}`}
+                medication={med}
+                timeSlot={timeSlot}
+              />
+            ))}
+          </>
+        )}
+
+        {/* 6. Today's journey timeline */}
         <SectionHeader title="Today's Journey" />
         <DailyJourneyCard items={steps} />
 
-        {/* 6. Calm health summary */}
+        {/* 7. Calm health summary */}
         <SectionHeader title="Health" />
         <HealthSummaryCard
           statusText="All Vitals Normal"
           detailText="Heart rate 72 bpm • Blood pressure stable"
         />
 
-        {/* 7. Device status */}
+        {/* 8. Device status */}
         <SectionHeader title="Wearable Device" />
         <DeviceStatusCard
           deviceName="WearCare Companion Watch"
