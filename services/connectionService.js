@@ -157,6 +157,127 @@ async getReceivedRequests() {
       error: err.message,
     };
   }
+},
+
+/**
+ * Get all connection requests
+ * sent by the logged-in caretaker.
+ */
+async getSentRequests() {
+  try {
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+
+    if (authError || !user) {
+      return {
+        success: false,
+        error: 'User not authenticated.',
+      };
+    }
+
+    const { data, error } = await supabase
+      .from('connections')
+      .select(`
+        id,
+        status,
+        requested_at,
+        accepted_at,
+        senior:profiles!connections_senior_id_fkey (
+          id,
+          full_name,
+          wearcare_id
+        )
+      `)
+      .eq('caregiver_id', user.id)
+      .order('requested_at', { ascending: false });
+
+    if (error) {
+      return {
+        success: false,
+        error: error.message,
+      };
+    }
+
+    return {
+      success: true,
+      requests: data,
+    };
+  } catch (err) {
+    return {
+      success: false,
+      error: err.message,
+    };
+  }
+},
+
+/**
+ * Accept a connection request.
+ */
+async acceptConnection(connectionId) {
+  try {
+    const { data, error } = await supabase
+      .from('connections')
+      .update({
+        status: 'accepted',
+        accepted_at: new Date().toISOString(),
+      })
+      .eq('id', connectionId)
+      .select()
+      .single();
+
+    if (error) {
+      return {
+        success: false,
+        error: error.message,
+      };
+    }
+
+    return {
+      success: true,
+      connection: data,
+    };
+  } catch (err) {
+    return {
+      success: false,
+      error: err.message,
+    };
+  }
+}
+,
+
+/**
+ * Reject a connection request.
+ */
+async rejectConnection(connectionId) {
+  try {
+    const { data, error } = await supabase
+      .from('connections')
+      .update({
+        status: 'rejected',
+      })
+      .eq('id', connectionId)
+      .select()
+      .single();
+
+    if (error) {
+      return {
+        success: false,
+        error: error.message,
+      };
+    }
+
+    return {
+      success: true,
+      connection: data,
+    };
+  } catch (err) {
+    return {
+      success: false,
+      error: err.message,
+    };
+  }
 }
 
 };

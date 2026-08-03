@@ -6,7 +6,7 @@
  * → Medication Status → Upcoming Journey → Quick Actions
  */
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import { View, ScrollView, StyleSheet, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
 import { colors, spacing } from '@/theme';
@@ -23,12 +23,19 @@ import {
 import { SectionHeader } from '@/components/senior';
 import { useCaregiverStore, useMedicationStore } from '@/store';
 import { MOCK_HEALTH_SUMMARY } from '@/data';
+import { connectionService } from '@/services';
 
 export default function CaretakerDashboard() {
   const router = useRouter();
   const linkedSeniors = useCaregiverStore((s) => s.linkedSeniors);
   const medications = useMedicationStore((s) => s.medications);
   const senior = linkedSeniors[0];
+
+  useEffect(() => {
+  connectionService.getSentRequests().then((result) => {
+    console.log("Sent Requests:", result);
+  });
+}, []);
 
   const handleQuickAction = (key) => {
     switch (key) {
