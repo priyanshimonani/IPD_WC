@@ -43,9 +43,12 @@ export const connectionService = {
 /**
  * Send a connection request to a senior.
  */
+/**
+ * Send a connection request to a senior.
+ */
 async sendConnectionRequest(seniorId) {
   try {
-    // Get logged-in caregiver
+    // Logged-in caregiver
     const {
       data: { user },
       error: authError,
@@ -58,7 +61,7 @@ async sendConnectionRequest(seniorId) {
       };
     }
 
-    // Prevent duplicate requests / connections
+    // Prevent duplicate requests
     const { data: existing } = await supabase
       .from('connections')
       .select('id, status')
