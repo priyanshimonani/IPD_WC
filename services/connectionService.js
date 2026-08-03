@@ -106,4 +106,57 @@ async sendConnectionRequest(seniorId) {
   }
 },
 
+/**
+ * Get all pending connection requests
+ * received by the logged-in senior.
+ */
+async getReceivedRequests() {
+  try {
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+
+    if (authError || !user) {
+      return {
+        success: false,
+        error: 'User not authenticated.',
+      };
+    }
+
+    const { data, error } = await supabase
+      .from('connections')
+      .select(`
+        id,
+        status,
+        requested_at,
+        caregiver:profiles!connections_caregiver_id_fkey (
+          id,
+          full_name,
+          wearcare_id
+        )
+      `)
+      .eq('senior_id', user.id)
+      .eq('status', 'pending')
+      .order('requested_at', { ascending: false });
+
+    if (error) {
+      return {
+        success: false,
+        error: error.message,
+      };
+    }
+
+    return {
+      success: true,
+      requests: data,
+    };
+  } catch (err) {
+    return {
+      success: false,
+      error: err.message,
+    };
+  }
+}
+
 };

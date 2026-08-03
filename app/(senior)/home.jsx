@@ -29,6 +29,7 @@ import {
   MedicationCard,
 } from '@/components/senior';
 import { useCompanionStore, useMedicationStore } from '@/store';
+import { connectionService } from '@/services';
 
 export default function SeniorHomeScreen() {
   const router = useRouter();
@@ -85,6 +86,11 @@ export default function SeniorHomeScreen() {
       router.push('/(senior)/journey');
     }
   };
+  const result = connectionService.getReceivedRequests();
+
+console.log(result);
+
+  
 
   return (
     <Screen style={styles.screen}>
