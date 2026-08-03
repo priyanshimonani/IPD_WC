@@ -15,6 +15,8 @@ import { Title, Body, Label, Caption } from '@/components/typography';
 import { SectionHeader } from '@/components/senior';
 import { useCaregiverStore, useAuthStore } from '@/store';
 import { authService } from '@/services/authService';
+import { connectionService } from '@/services';
+import { Button } from '@/components/ui';
 
 function InfoRow({ icon, label, value }) {
   return (
@@ -104,6 +106,7 @@ export default function CaretakerProfileScreen() {
             <Ionicons name="person" size={40} color={colors.primaryBlue} />
           </View>
           <Title style={styles.heroName}>{caregiver?.fullName || 'Sarah Vance'}</Title>
+          
           <Body color={colors.textSecondary}>{caregiver?.relationship}</Body>
         </View>
 
@@ -113,6 +116,13 @@ export default function CaretakerProfileScreen() {
           <InfoRow icon="call" label="Phone" value={caregiver?.phone || '+1 (555) 019-2831'} />
           <InfoRow icon="mail" label="Email" value={caregiver?.email || 'sarah.vance@wearcare.io'} />
           <InfoRow icon="people" label="Relationship" value={caregiver?.relationship} />
+          <Button
+  label="Test Find Senior"
+  onPress={async () => {
+    const result = await connectionService.findSeniorByWearCareId("WC34FE74");
+    console.log("Find Senior Result:", result);
+  }}
+/>
         </View>
 
         {/* Notification prefs */}
@@ -149,7 +159,11 @@ export default function CaretakerProfileScreen() {
             value={notifyOnLowBattery}
             onChange={(v) => { setNotifyOnLowBattery(v); handleToggle('notifyOnLowBattery', v); }}
           />
+          
         </View>
+
+        
+        
 
         {/* App info */}
         <SectionHeader title="About" />

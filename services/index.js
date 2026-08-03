@@ -9,6 +9,7 @@
  */
 
 export { authService } from './authService';
+export { connectionService } from './connectionService';
 export { gpsService } from './gpsService';
 export { mapsService } from './mapsService';
 export { navigationService } from './navigationService';
