@@ -11,6 +11,7 @@ import { View, ScrollView, StyleSheet, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
 import { colors, spacing } from '@/theme';
 import { Screen } from '@/components/layout';
+import { Button } from '@/components/ui';
 import { Title, Body } from '@/components/typography';
 import {
   SeniorStatusCard,
@@ -24,12 +25,18 @@ import { SectionHeader } from '@/components/senior';
 import { useCaregiverStore, useMedicationStore } from '@/store';
 import { MOCK_HEALTH_SUMMARY } from '@/data';
 import { connectionService } from '@/services';
+import { useConnectionStore } from '@/store';
 
 export default function CaretakerDashboard() {
   const router = useRouter();
   const linkedSeniors = useCaregiverStore((s) => s.linkedSeniors);
   const medications = useMedicationStore((s) => s.medications);
   const senior = linkedSeniors[0];
+  const loadReceivedRequests =
+  useConnectionStore((s) => s.loadReceivedRequests);
+
+const pendingReceived =
+  useConnectionStore((s) => s.pendingReceived);
 
   useEffect(() => {
   connectionService.getSentRequests().then((result) => {
@@ -65,6 +72,17 @@ export default function CaretakerDashboard() {
           <Title style={styles.pageTitle}>Command Center</Title>
           <Body color={colors.textSecondary}>Good morning, Sarah 👋</Body>
         </View>
+
+        <Button
+  label="Test Store"
+  onPress={async () => {
+    await loadReceivedRequests();
+
+    console.log(
+      useConnectionStore.getState().pendingReceived
+    );
+  }}
+/>
 
         {/* 1. Senior Status */}
         <SectionHeader title="Senior Status" />

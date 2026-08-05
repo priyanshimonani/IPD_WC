@@ -117,21 +117,10 @@ export default function CaretakerProfileScreen() {
           <InfoRow icon="mail" label="Email" value={caregiver?.email || 'sarah.vance@wearcare.io'} />
           <InfoRow icon="people" label="Relationship" value={caregiver?.relationship} />
           <Button
-  label="Test Send Request"
-  onPress={async () => {
-    const search = await connectionService.findSeniorByWearCareId("WC34FE74");
-
-    if (!search.success) {
-      console.log(search);
-      return;
-    }
-
-    const result = await connectionService.sendConnectionRequest(
-      search.senior.id
-    );
-
-    console.log("Send Request:", result);
-  }}
+  label="Connections"
+  onPress={() => router.push('/(caretaker)/connections')}
+  variant="outline"
+  fullWidth
 />
         </View>
 

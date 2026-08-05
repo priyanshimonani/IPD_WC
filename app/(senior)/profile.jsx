@@ -101,6 +101,13 @@ const setRole = useAuthStore((state) => state.setRole);
         <SectionHeader title="Primary Caregiver" />
         <CaregiverCard caregiver={caregiver} />
 
+        <Button
+  label="Connections"
+  onPress={() => router.push('/(senior)/connections')}
+  variant="outline"
+  fullWidth
+/>
+
         {/* 3. Linked Wearable Placeholder */}
         <SectionHeader title="Linked Wearable" />
         <LinkedWearableCard />

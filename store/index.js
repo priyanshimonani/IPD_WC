@@ -12,3 +12,4 @@ export { useDeviceStore } from './deviceStore';
 export { useAlertStore } from './alertStore';
 export { useMedicationStore } from './medicationStore';
 export { useCaregiverStore } from './caregiverStore';
+export { useConnectionStore } from './connectionStore';
