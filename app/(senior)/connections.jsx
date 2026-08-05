@@ -45,7 +45,9 @@ export default function SeniorConnectionsScreen() {
     <Screen style={styles.screen}>
       <FlatList
         contentContainerStyle={styles.container}
-        data={pendingReceived}
+        data={pendingReceived.filter(
+  (request) => request.status === 'pending'
+)}
         keyExtractor={(item) => item.id}
         ListHeaderComponent={
           <>
@@ -72,8 +74,8 @@ export default function SeniorConnectionsScreen() {
         renderItem={({ item }) => (
           <View style={styles.card}>
             <Title style={styles.name}>
-              {item.caregiver?.full_name ?? 'Caregiver'}
-            </Title>
+  {item.caregiver_name}
+</Title>
 
             <Body style={styles.status}>
               Status: {item.status}

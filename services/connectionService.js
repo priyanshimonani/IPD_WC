@@ -112,33 +112,9 @@ async sendConnectionRequest(seniorId) {
  */
 async getReceivedRequests() {
   try {
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
-
-    if (authError || !user) {
-      return {
-        success: false,
-        error: 'User not authenticated.',
-      };
-    }
-
-    const { data, error } = await supabase
-      .from('connections')
-      .select(`
-        id,
-        status,
-        requested_at,
-        caregiver:profiles!connections_caregiver_id_fkey (
-          id,
-          full_name,
-          wearcare_id
-        )
-      `)
-      .eq('senior_id', user.id)
-      .eq('status', 'pending')
-      .order('requested_at', { ascending: false });
+    const { data, error } = await supabase.rpc(
+      'get_received_connection_requests'
+    );
 
     if (error) {
       return {
@@ -165,33 +141,9 @@ async getReceivedRequests() {
  */
 async getSentRequests() {
   try {
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
-
-    if (authError || !user) {
-      return {
-        success: false,
-        error: 'User not authenticated.',
-      };
-    }
-
-    const { data, error } = await supabase
-      .from('connections')
-      .select(`
-        id,
-        status,
-        requested_at,
-        accepted_at,
-        senior:profiles!connections_senior_id_fkey (
-          id,
-          full_name,
-          wearcare_id
-        )
-      `)
-      .eq('caregiver_id', user.id)
-      .order('requested_at', { ascending: false });
+    const { data, error } = await supabase.rpc(
+      'get_sent_connection_requests'
+    );
 
     if (error) {
       return {
