@@ -10,14 +10,18 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors, spacing, radius, shadows } from '@/theme';
 import { Label } from '@/components/typography';
 
-const ACTIONS = [
-  { key: 'call',     label: 'Call Eleanor',    icon: 'call',           color: colors.success,     bg: colors.successLight  },
-  { key: 'sos',      label: 'Send SOS',        icon: 'warning',        color: colors.error,       bg: colors.errorLight    },
-  { key: 'med',      label: 'Medications',     icon: 'medkit',         color: colors.primaryBlue, bg: colors.primaryBlueLight },
-  { key: 'location', label: 'Live Location',   icon: 'location',       color: colors.primaryTeal, bg: colors.primaryTealLight },
-];
+import { useConnectionStore } from '@/store';
 
 export default function QuickActionsGrid({ onActionPress, style }) {
+  const connectedSeniors = useConnectionStore((s) => s.connectedSeniors);
+  const seniorName = connectedSeniors.length > 0 ? connectedSeniors[0].senior_name.split(' ')[0] : 'Senior';
+
+  const ACTIONS = [
+    { key: 'call',     label: `Call ${seniorName}`,    icon: 'call',           color: colors.success,     bg: colors.successLight  },
+    { key: 'sos',      label: 'Send SOS',        icon: 'warning',        color: colors.error,       bg: colors.errorLight    },
+    { key: 'med',      label: 'Medications',     icon: 'medkit',         color: colors.primaryBlue, bg: colors.primaryBlueLight },
+    { key: 'location', label: 'Live Location',   icon: 'location',       color: colors.primaryTeal, bg: colors.primaryTealLight },
+  ];
   return (
     <View style={[styles.grid, style]}>
       {ACTIONS.map((action) => (

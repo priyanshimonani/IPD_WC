@@ -13,7 +13,7 @@ import { colors, spacing, radius, shadows } from '@/theme';
 import { Body, Caption } from '@/components/typography';
 
 export default function CaretakerMapPlaceholder({
-  seniorName = 'Eleanor',
+  seniorName = 'Senior',
   address = '420 Elm Street, Greenwood',
   status = 'safe',
   style,

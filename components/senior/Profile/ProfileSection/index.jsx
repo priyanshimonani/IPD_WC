@@ -14,11 +14,11 @@ export function SeniorDetailsCard({ senior }) {
       <View style={styles.profileHeader}>
         <View style={styles.avatarCircle}>
           <Title style={styles.avatarText}>
-            {senior?.fullName ? senior.fullName[0] : 'E'}
+            {senior?.full_name ? senior.full_name[0] : 'S'}
           </Title>
         </View>
         <View style={styles.profileTextWrap}>
-          <Title style={styles.nameText}>{senior?.fullName}</Title>
+          <Title style={styles.nameText}>{senior?.full_name}</Title>
           <Caption color={colors.textSecondary}>
             Age {senior?.age} • Blood Type {senior?.bloodType}
           </Caption>
@@ -44,6 +44,18 @@ export function SeniorDetailsCard({ senior }) {
 }
 
 export function CaregiverCard({ caregiver }) {
+  if (!caregiver) {
+    return (
+      <View style={[styles.card, { alignItems: 'center', paddingVertical: spacing.xl }]}>
+        <Ionicons name="person-add-outline" size={48} color={colors.textSecondary} style={{ marginBottom: spacing.sm }} />
+        <Title style={{ color: colors.textSecondary }}>No caregiver connected</Title>
+        <Body color={colors.textSecondary} style={{ textAlign: 'center', marginTop: spacing.xs }}>
+          Your caregiver will receive SOS alerts once connected.
+        </Body>
+      </View>
+    );
+  }
+
   return (
     <View style={styles.card}>
       <View style={styles.caregiverRow}>
@@ -51,7 +63,7 @@ export function CaregiverCard({ caregiver }) {
           <Ionicons name="heart" size={22} color={colors.error} />
         </View>
         <View style={styles.caregiverText}>
-          <Title style={styles.caregiverName}>{caregiver?.fullName}</Title>
+          <Title style={styles.caregiverName}>{caregiver?.caregiver_name}</Title>
           <Caption color={colors.textSecondary}>
             {caregiver?.relationship}
           </Caption>
@@ -63,7 +75,7 @@ export function CaregiverCard({ caregiver }) {
 
       <View style={styles.infoRow}>
         <Ionicons name="call-outline" size={18} color={colors.textSecondary} />
-        <Body style={styles.infoText}>{caregiver?.phone}</Body>
+        <Body style={styles.infoText}>{caregiver?.caregiver_phone}</Body>
       </View>
     </View>
   );

@@ -11,12 +11,13 @@ import { View, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, spacing, radius } from '@/theme';
 import { Body, Label } from '@/components/typography';
+import { useConnectionStore } from '@/store';
 
-const MESSAGE_BANK = [
+const getMessageBank = (caregiverName) => [
   {
     icon: 'shield-checkmark',
     label: 'All Clear',
-    message: 'Everything looks good today. Your watch is connected and Sarah can see your location.',
+    message: `Everything looks good today. Your watch is connected and ${caregiverName} can see your location.`,
     color: colors.primaryTeal,
     bg: colors.primaryTealLight,
   },
@@ -37,7 +38,7 @@ const MESSAGE_BANK = [
   {
     icon: 'star',
     label: "You're Doing Great",
-    message: 'All medications taken. Safe zone active. Sarah will be notified if you need help.',
+    message: `All medications taken. Safe zone active. ${caregiverName} will be notified if you need help.`,
     color: colors.primaryTeal,
     bg: colors.primaryTealLight,
   },
@@ -49,12 +50,19 @@ export default function CompanionMessage({
   message,
   style,
 }) {
-  // Use today's date seed for consistent rotation within a day
+  const connectedCaregivers = useConnectionStore((s) => s.connectedCaregivers);
+  const caregiverName = connectedCaregivers.length > 0 ? connectedCaregivers[0].caregiver_name.split(' ')[0] : 'your caregiver';
+
+  const bank = useMemo(() => getMessageBank(caregiverName), [caregiverName]);
+
   const config = useMemo(() => {
-    if (messageIndex !== undefined) return MESSAGE_BANK[messageIndex % MESSAGE_BANK.length];
-    const seed = new Date().getDate() % MESSAGE_BANK.length;
-    return MESSAGE_BANK[seed];
-  }, [messageIndex]);
+    // If specific index requested
+    if (messageIndex !== undefined && bank[messageIndex]) {
+      return bank[messageIndex];
+    }
+    // Otherwise random from bank
+    return bank[Math.floor(Math.random() * bank.length)];
+  }, [messageIndex, bank]);
 
   const displayLabel = statusLabel || config.label;
   const displayMessage = message || config.message;

@@ -4,7 +4,7 @@
  * Accessible Bottom Emergency Bar for Active Guidance Mode (Point 11).
  * Replaces the simple floating SOS button during active navigation
  * with three clear, high-contrast actions:
- *   [ SOS ]   [ Call Sarah ]   [ Stop Journey ]
+ *   [ SOS ]   [ Call Caregiver ]   [ Stop Journey ]
  */
 
 import React from 'react';
@@ -15,7 +15,7 @@ import { colors, spacing, radius, shadows } from '@/theme';
 import { Label } from '@/components/typography';
 
 export default function EmergencyBar({
-  caregiverName = 'Sarah',
+  caregiverName = 'Caregiver',
   caregiverPhone = '+15550192831',
   onSOSPress,
   onStopJourney,

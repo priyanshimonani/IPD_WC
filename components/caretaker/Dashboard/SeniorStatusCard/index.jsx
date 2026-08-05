@@ -33,8 +33,22 @@ export default function SeniorStatusCard({ senior, style }) {
       );
       loop.start();
       return () => loop.stop();
+    } else {
+      pulseAnim.setValue(1);
     }
   }, [senior?.status, pulseAnim]);
+
+  if (!senior) {
+    return (
+      <View style={[styles.card, { alignItems: 'center', paddingVertical: spacing.xl }]}>
+        <Ionicons name="people-outline" size={48} color={colors.textSecondary} style={{ marginBottom: spacing.sm }} />
+        <Title style={{ color: colors.textSecondary }}>No senior connected</Title>
+        <Body color={colors.textSecondary} style={{ textAlign: 'center', marginTop: spacing.xs }}>
+          Send a connection request to link with a senior.
+        </Body>
+      </View>
+    );
+  }
 
   return (
     <Animated.View
@@ -54,7 +68,7 @@ export default function SeniorStatusCard({ senior, style }) {
           <Label style={[styles.statusBadge, { color: config.color }]}>
             {config.label}
           </Label>
-          <Title style={styles.seniorName}>{senior?.fullName || 'Eleanor Vance'}</Title>
+          <Title style={styles.seniorName}>{senior.senior_name}</Title>
           <Caption style={styles.lastSeen} color={colors.textSecondary}>
             Last seen: {senior?.lastSeen || '2 min ago'}
           </Caption>

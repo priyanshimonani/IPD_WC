@@ -12,7 +12,7 @@ import { colors, spacing, radius } from '@/theme';
 import { Screen } from '@/components/layout';
 import { Title, Body, Caption } from '@/components/typography';
 import { AlertCard } from '@/components/caretaker';
-import { useAlertStore } from '@/store';
+import { useAlertStore, useConnectionStore } from '@/store';
 
 const FILTERS = ['Active', 'All', 'Resolved'];
 
@@ -20,6 +20,8 @@ export default function AlertsScreen() {
   const alerts = useAlertStore((s) => s.alerts);
   const resolveAlert = useAlertStore((s) => s.resolveAlert);
   const dismissAlert = useAlertStore((s) => s.dismissAlert);
+  const connectedSeniors = useConnectionStore((s) => s.connectedSeniors);
+  const seniorName = connectedSeniors.length > 0 ? connectedSeniors[0].senior_name : 'your senior';
   const [filter, setFilter] = useState('Active');
 
   const filteredAlerts = alerts.filter((a) => {
@@ -47,7 +49,7 @@ export default function AlertsScreen() {
             )}
           </View>
           <Body color={colors.textSecondary}>
-            Eleanor's health and safety notifications.
+            {seniorName}'s health and safety notifications.
           </Body>
         </View>
 
@@ -72,7 +74,7 @@ export default function AlertsScreen() {
             <Title style={styles.emptyIcon}>✅</Title>
             <Body style={styles.emptyText} color={colors.textSecondary}>
               {filter === 'Active'
-                ? 'No active alerts. Eleanor is safe!'
+                ? `No active alerts. ${seniorName} is safe!`
                 : 'No alerts found.'}
             </Body>
           </View>

@@ -25,13 +25,20 @@ import {
   CaregiverCard,
   LinkedWearableCard,
 } from '@/components/senior';
-import { useCompanionStore, useAuthStore } from '@/store';
+import { useAuthStore, useConnectionStore } from '@/store';
 import { authService } from '@/services/authService';
 
 export default function SeniorProfileScreen() {
   const router = useRouter();
-  const senior = useCompanionStore((state) => state.senior);
-  const caregiver = useCompanionStore((state) => state.caregiver);
+  const profile = useAuthStore((s) => s.profile);
+  const connectedCaregivers = useConnectionStore((s) => s.connectedCaregivers);
+  const loadConnectedCaregivers = useConnectionStore((s) => s.loadConnectedCaregivers);
+  const caregiver = connectedCaregivers.length > 0 ? connectedCaregivers[0] : null;
+  const caregiverName = caregiver ? caregiver.caregiver_name.split(' ')[0] : 'your caregiver';
+
+  React.useEffect(() => {
+    loadConnectedCaregivers();
+  }, []);
   const logout = useAuthStore((state) => state.logout);
 const setRole = useAuthStore((state) => state.setRole);
 
@@ -95,7 +102,7 @@ const setRole = useAuthStore((state) => state.setRole);
         </View>
 
         {/* 1. Personal Details Card */}
-        <SeniorDetailsCard senior={senior} />
+        <SeniorDetailsCard senior={profile} />
 
         {/* 2. Primary Caregiver & Emergency Contact */}
         <SectionHeader title="Primary Caregiver" />
@@ -152,7 +159,7 @@ const setRole = useAuthStore((state) => state.setRole);
           setSosVisible(false);
           Alert.alert(
             'Emergency Alert Sent',
-            'Sarah has been notified and emergency services are on standby.'
+            `${caregiverName} has been notified and emergency services are on standby.`
           );
         }}
       />

@@ -18,7 +18,16 @@ const STATUS_CONFIG = {
 };
 
 export default function LinkedSeniorCard({ senior, onPress, style }) {
-  const status = STATUS_CONFIG[senior?.status || 'safe'];
+  if (!senior) {
+    return (
+      <View style={[styles.card, { justifyContent: 'center', paddingVertical: spacing.xl }]}>
+        <Ionicons name="person-outline" size={32} color={colors.textSecondary} style={{ alignSelf: 'center', marginBottom: spacing.xs }} />
+        <Body color={colors.textSecondary} style={{ textAlign: 'center' }}>No senior connected</Body>
+      </View>
+    );
+  }
+
+  const status = STATUS_CONFIG[senior.status || 'safe'];
 
   return (
     <Pressable
@@ -34,7 +43,7 @@ export default function LinkedSeniorCard({ senior, onPress, style }) {
       {/* Info */}
       <View style={styles.info}>
         <View style={styles.nameRow}>
-          <Title style={styles.name}>{senior?.fullName}</Title>
+          <Title style={styles.name}>{senior.senior_name}</Title>
           <View style={[styles.statusBadge, { backgroundColor: `${status.color}18` }]}>
             <Ionicons name={status.icon} size={12} color={status.color} />
             <Caption style={[styles.statusText, { color: status.color }]}>{status.label}</Caption>

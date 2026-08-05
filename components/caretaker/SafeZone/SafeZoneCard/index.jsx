@@ -10,6 +10,7 @@ import { View, Pressable, StyleSheet, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, spacing, radius, shadows } from '@/theme';
 import { Title, Body, Caption } from '@/components/typography';
+import { useConnectionStore } from '@/store';
 import { useCaregiverStore } from '@/store';
 
 const TYPE_CONFIG = {
@@ -21,12 +22,15 @@ const TYPE_CONFIG = {
 
 export default function SafeZoneCard({ zone, onEdit, style }) {
   const deleteSafeZone = useCaregiverStore((s) => s.deleteSafeZone);
+  const connectedSeniors = useConnectionStore((s) => s.connectedSeniors);
+  const seniorName = connectedSeniors.length > 0 ? connectedSeniors[0].senior_name.split(' ')[0] : 'your senior';
+  
   const config = TYPE_CONFIG[zone.type] || TYPE_CONFIG.custom;
 
   const handleDelete = () => {
     Alert.alert(
       'Delete Safe Zone',
-      `Remove "${zone.name}" from Eleanor's safe zones?`,
+      `Remove "${zone.name}" from ${seniorName}'s safe zones?`,
       [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Delete', style: 'destructive', onPress: () => deleteSafeZone(zone.id) },

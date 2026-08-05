@@ -12,15 +12,18 @@ import { View, StyleSheet, Animated } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, spacing, radius, shadows } from '@/theme';
 import { Heading, Title, Body } from '@/components/typography';
+import { useConnectionStore } from '@/store';
 import { Button } from '@/components/ui';
 
 export default function ArrivalCard({
-  destinationName = 'Greenwood Health Clinic',
+  destinationName = 'Greenwood Clinic',
   onReturnHome,
   onFinish,
   style,
 }) {
-  const scaleAnim = useRef(new Animated.Value(0.85)).current;
+  const connectedCaregivers = useConnectionStore((s) => s.connectedCaregivers);
+  const caregiverName = connectedCaregivers.length > 0 ? connectedCaregivers[0].caregiver_name.split(' ')[0] : 'your caregiver';
+  const scaleAnim = useRef(new Animated.Value(0.8)).current;
   const opacityAnim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -58,7 +61,7 @@ export default function ArrivalCard({
         {destinationName}
       </Title>
       <Body style={styles.subText} color={colors.textSecondary}>
-        Great job! Sarah has been notified you arrived safely.
+        Great job! {caregiverName} has been notified you arrived safely.
       </Body>
 
       {/* Divider */}

@@ -7,7 +7,7 @@
  *   ↓
  *   Greenwood Safe Zone
  *   ↓
- *   Sarah can see your location
+ *   Caregiver can see your location
  *   ↓
  *   Last updated 20 sec ago
  */
@@ -33,7 +33,7 @@ function ArrowDown() {
 
 export default function SafeZoneCard({
   zoneName = 'Greenwood Safe Zone',
-  caregiverName = 'Sarah',
+  caregiverName = 'Caregiver',
   lastUpdated = 'Last updated 20 sec ago',
   isSafe = true,
   style,

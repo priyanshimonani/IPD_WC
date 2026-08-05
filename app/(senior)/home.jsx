@@ -28,11 +28,22 @@ import {
   QuickActions,
   MedicationCard,
 } from '@/components/senior';
-import { useCompanionStore, useMedicationStore } from '@/store';
+import {
+  useCompanionStore,
+  useMedicationStore,
+  useJourneyStore,
+  useAuthStore,
+  useConnectionStore,
+} from '@/store';
 import { connectionService } from '@/services';
 
 export default function SeniorHomeScreen() {
   const router = useRouter();
+  const profile = useAuthStore((s) => s.profile);
+  const connectedCaregivers = useConnectionStore((s) => s.connectedCaregivers);
+  const caregiverName = connectedCaregivers.length > 0 ? connectedCaregivers[0].caregiver_name.split(' ')[0] : 'your caregiver';
+  const seniorName = profile?.full_name?.split(' ')[0] || 'Senior';
+
   const senior = useCompanionStore((s) => s.senior);
   const steps = useCompanionStore((s) => s.steps);
   const startGuidance = useCompanionStore((s) => s.startGuidance);
@@ -56,7 +67,7 @@ export default function SeniorHomeScreen() {
   const handleVoicePress = () => {
     Alert.alert(
       'Voice Assistant Ready',
-      'Soon you can say "Take me home", "Call Sarah", or "Check my heart rate".'
+      `Soon you can say "Take me home", "Call ${caregiverName}", or "Check my heart rate".`
     );
   };
 
@@ -70,7 +81,7 @@ export default function SeniorHomeScreen() {
       case 'health':
         return Alert.alert(
           'Health Status Normal',
-          'Heart rate 72 bpm • Blood pressure stable. Sarah received your daily check-in.'
+          `Heart rate 72 bpm • Blood pressure stable. ${caregiverName} received your daily check-in.`
         );
       case 'help':
         return setSosVisible(true);
@@ -86,9 +97,7 @@ export default function SeniorHomeScreen() {
       router.push('/(senior)/journey');
     }
   };
-  const result = connectionService.getReceivedRequests();
 
-console.log(result);
 
   
 
@@ -99,7 +108,7 @@ console.log(result);
         showsVerticalScrollIndicator={false}
       >
         {/* 1. Warm greeting */}
-        <GreetingCard name={senior?.name || 'Eleanor'} onVoicePress={handleVoicePress} />
+        <GreetingCard name={seniorName} onVoicePress={handleVoicePress} />
 
         {/* 2. Rotating companion status message */}
         <CompanionMessage />
@@ -155,7 +164,7 @@ console.log(result);
         onCancel={() => setSosVisible(false)}
         onConfirm={() => {
           setSosVisible(false);
-          Alert.alert('Emergency Alert Sent', 'Sarah has been notified and emergency services are on standby.');
+          Alert.alert('Emergency Alert Sent', `${caregiverName} has been notified and emergency services are on standby.`);
         }}
       />
     </Screen>

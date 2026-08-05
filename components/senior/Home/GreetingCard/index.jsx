@@ -19,7 +19,7 @@ function getGreeting() {
   return 'Good Evening';
 }
 
-export default function GreetingCard({ name = 'Eleanor', onVoicePress, style }) {
+export default function GreetingCard({ name = 'Senior', onVoicePress, style }) {
   const pulseAnim = useRef(new Animated.Value(1)).current;
 
   const today = new Date().toLocaleDateString('en-US', {
@@ -54,7 +54,7 @@ export default function GreetingCard({ name = 'Eleanor', onVoicePress, style }) 
         style={styles.micButton}
         onPress={onVoicePress}
         accessibilityRole="button"
-        accessibilityLabel="Voice assistant. Tap to speak commands like Take me home or Call Sarah."
+        accessibilityLabel="Voice assistant. Tap to speak commands like Take me home or Call Caregiver."
         hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
       >
         <Animated.View

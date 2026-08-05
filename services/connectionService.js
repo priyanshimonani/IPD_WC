@@ -230,6 +230,56 @@ async rejectConnection(connectionId) {
       error: err.message,
     };
   }
+},
+
+async getConnectedCaregivers() {
+  try {
+    const { data, error } = await supabase.rpc(
+      'get_connected_caregivers'
+    );
+
+    if (error) {
+      return {
+        success: false,
+        error: error.message,
+      };
+    }
+
+    return {
+      success: true,
+      caregivers: data,
+    };
+  } catch (err) {
+    return {
+      success: false,
+      error: err.message,
+    };
+  }
+},
+
+async getConnectedSeniors() {
+  try {
+    const { data, error } = await supabase.rpc(
+      'get_connected_seniors'
+    );
+
+    if (error) {
+      return {
+        success: false,
+        error: error.message,
+      };
+    }
+
+    return {
+      success: true,
+      seniors: data,
+    };
+  } catch (err) {
+    return {
+      success: false,
+      error: err.message,
+    };
+  }
 }
 
 };

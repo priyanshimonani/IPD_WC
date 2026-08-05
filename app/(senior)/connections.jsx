@@ -21,8 +21,15 @@ export default function SeniorConnectionsScreen() {
     isLoading,
   } = useConnectionStore();
 
+  const {
+  connectedCaregivers,
+  loadConnectedCaregivers,
+} = useConnectionStore();
+
   useEffect(() => {
     loadReceivedRequests();
+    loadReceivedRequests();
+  loadConnectedCaregivers();
   }, []);
 
   const handleAccept = async (id) => {
@@ -56,6 +63,24 @@ export default function SeniorConnectionsScreen() {
             <Body style={styles.subtitle}>
               Manage caregivers connected to your WearCare account.
             </Body>
+
+            <Title style={styles.sectionTitle}>
+  Connected Caregivers
+</Title>
+
+{connectedCaregivers.length === 0 ? (
+  <View style={styles.emptyCard}>
+    <Body>No caregiver connected yet.</Body>
+  </View>
+) : (
+  connectedCaregivers.map((caregiver) => (
+    <View key={caregiver.caregiver_id} style={styles.card}>
+      <Title>{caregiver.caregiver_name}</Title>
+      <Body>{caregiver.caregiver_email}</Body>
+      <Body>{caregiver.caregiver_phone}</Body>
+    </View>
+  ))
+)}
 
             <Title style={styles.sectionTitle}>
               Pending Requests

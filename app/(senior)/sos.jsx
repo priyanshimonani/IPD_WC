@@ -12,29 +12,32 @@ import { useRouter } from 'expo-router';
 import { colors, spacing } from '@/theme';
 import { Screen } from '@/components/layout';
 import { Title, Subtitle, Body } from '@/components/typography';
+import { useConnectionStore } from '@/store';
 import { Button } from '@/components/ui';
 import { SOSModal } from '@/components/senior';
 
 export default function SeniorSOSScreen() {
   const router = useRouter();
+  const connectedCaregivers = useConnectionStore((s) => s.connectedCaregivers);
+  const caregiverName = connectedCaregivers.length > 0 ? connectedCaregivers[0].caregiver_name.split(' ')[0] : 'your caregiver';
   const [modalVisible, setModalVisible] = useState(true);
 
   const handleCancel = () => {
     setModalVisible(false);
     Alert.alert(
       'Emergency Alert Canceled',
-      'You canceled the emergency alert. Sarah was not notified.'
+      `You canceled the emergency alert. ${caregiverName} was not notified.`,
+      [{ text: 'OK', onPress: () => router.back() }]
     );
-    router.back();
   };
 
   const handleConfirm = () => {
     setModalVisible(false);
     Alert.alert(
       'Emergency Alert Dispatched',
-      'Sarah and emergency responders have been notified with your live GPS location.'
+      `${caregiverName} and emergency responders have been notified with your live GPS location.`,
+      [{ text: 'OK', onPress: () => router.back() }]
     );
-    router.back();
   };
 
   return (

@@ -52,6 +52,58 @@ export const useConnectionStore = create((set) => ({
     });
   },
 
+  loadConnectedCaregivers: async () => {
+  set({ isLoading: true, error: null });
+
+  const result =
+    await connectionService.getConnectedCaregivers();
+
+  if (!result.success) {
+    set({
+      error: result.error,
+      isLoading: false,
+    });
+    return;
+  }
+
+  set({
+    connectedCaregivers: result.caregivers.map((c) => ({
+      ...c,
+      name: c.caregiver_name?.split(' ')[0],
+      fullName: c.caregiver_name,
+      phone: c.caregiver_phone,
+      email: c.caregiver_email,
+    })),
+    isLoading: false,
+  });
+},
+
+loadConnectedSeniors: async () => {
+  set({ isLoading: true, error: null });
+
+  const result =
+    await connectionService.getConnectedSeniors();
+
+  if (!result.success) {
+    set({
+      error: result.error,
+      isLoading: false,
+    });
+    return;
+  }
+
+  set({
+    connectedSeniors: result.seniors.map((s) => ({
+      ...s,
+      name: s.senior_name?.split(' ')[0],
+      fullName: s.senior_name,
+      phone: s.senior_phone,
+      email: s.senior_email,
+    })),
+    isLoading: false,
+  });
+},
+
  acceptRequest: async (connectionId) => {
   const result =
     await connectionService.acceptConnection(connectionId);

@@ -15,13 +15,15 @@ import { Screen } from '@/components/layout';
 import { Title, Body, Caption } from '@/components/typography';
 import { MedicationListItem, MedicationScheduleCard } from '@/components/caretaker';
 import { SectionHeader } from '@/components/senior';
-import { useMedicationStore } from '@/store';
+import { useMedicationStore, useConnectionStore } from '@/store';
 
 const FILTERS = ['Active', 'All', 'Paused'];
 
 export default function MedicationScreen() {
   const router = useRouter();
   const medications = useMedicationStore((s) => s.medications);
+  const connectedSeniors = useConnectionStore((s) => s.connectedSeniors);
+  const seniorName = connectedSeniors.length > 0 ? connectedSeniors[0].senior_name : 'your senior';
   const [filter, setFilter] = useState('Active');
   const [view, setView] = useState('schedule'); // 'schedule' | 'list'
 
@@ -52,7 +54,7 @@ export default function MedicationScreen() {
             </Pressable>
           </View>
           <Body color={colors.textSecondary}>
-            {activeCount} active medication{activeCount !== 1 ? 's' : ''} for Eleanor.
+            {activeCount} active medication{activeCount !== 1 ? 's' : ''} for {seniorName}.
           </Body>
         </View>
 

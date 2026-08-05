@@ -15,7 +15,7 @@ export default function LocationStatusCard({
   accuracy = 'High (±4m)',
   lastUpdated = '20 sec ago',
   isSharing = true,
-  caregiverName = 'Sarah',
+  caregiverName = 'Caregiver',
   style,
 }) {
   return (

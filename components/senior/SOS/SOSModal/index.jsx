@@ -11,6 +11,7 @@ import { View, StyleSheet, Modal, Pressable } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, spacing, radius, shadows } from '@/theme';
 import { Title, Subtitle, Body, Label } from '@/components/typography';
+import { useConnectionStore } from '@/store';
 import { Button } from '@/components/ui';
 
 export default function SOSModal({
@@ -20,6 +21,8 @@ export default function SOSModal({
   onCancel,
   style,
 }) {
+  const connectedCaregivers = useConnectionStore((s) => s.connectedCaregivers);
+  const caregiverName = connectedCaregivers.length > 0 ? connectedCaregivers[0].caregiver_name.split(' ')[0] : 'your caregiver';
   const [countdown, setCountdown] = useState(initialCount);
 
   useEffect(() => {
@@ -56,7 +59,7 @@ export default function SOSModal({
           </View>
 
           <Label style={styles.alertLabel}>Emergency Alert</Label>
-          <Title style={styles.title}>Notifying Sarah...</Title>
+          <Title style={styles.title}>Notifying {caregiverName}...</Title>
           <Subtitle style={styles.subtitle}>
             Emergency assistance will be dispatched if not canceled.
           </Subtitle>

@@ -14,7 +14,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors, spacing, radius } from '@/theme';
 import { Title, Label, Caption } from '@/components/typography';
 import { Button } from '@/components/ui';
-import { useMedicationStore } from '@/store';
+import { useMedicationStore, useConnectionStore, useAuthStore } from '@/store';
 
 const FREQUENCIES = ['Daily', 'Twice Daily', 'Three Times Daily', 'Weekly', 'As Needed'];
 const FOOD_INSTRUCTIONS = ['Before Food', 'After Food', 'With Water', 'With Milk', 'No Restriction'];
@@ -55,6 +55,10 @@ function SegmentedPicker({ options, selected, onSelect }) {
 }
 
 export default function AddMedicationForm({ initialValues, onSubmit, onCancel }) {
+  const profile = useAuthStore((s) => s.profile);
+  const connectedSeniors = useConnectionStore((s) => s.connectedSeniors);
+  const seniorName = connectedSeniors.length > 0 ? connectedSeniors[0].senior_name.split(' ')[0] : 'your senior';
+  
   const addMedication = useMedicationStore((s) => s.addMedication);
   const updateMedication = useMedicationStore((s) => s.updateMedication);
   const isEditing = !!initialValues?.id;
@@ -96,7 +100,7 @@ export default function AddMedicationForm({ initialValues, onSubmit, onCancel })
     }
 
     const med = {
-      seniorId: 'senior_eleanor',
+      seniorId: connectedSeniors.length > 0 ? connectedSeniors[0].senior_id : 'senior_unknown',
       name: name.trim(),
       dosage: dosage.trim(),
       form,
@@ -106,7 +110,7 @@ export default function AddMedicationForm({ initialValues, onSubmit, onCancel })
       foodInstruction,
       priority,
       notes: notes.trim(),
-      createdBy: 'caregiver_sarah',
+      createdBy: profile?.id || 'caregiver_unknown',
     };
 
     if (isEditing) {
@@ -200,7 +204,7 @@ export default function AddMedicationForm({ initialValues, onSubmit, onCancel })
           style={[styles.textInput, styles.multiline]}
           value={notes}
           onChangeText={setNotes}
-          placeholder="Optional notes for Eleanor..."
+          placeholder={`Optional notes for ${seniorName}...`}
           placeholderTextColor={colors.textSecondary}
           multiline
           numberOfLines={3}

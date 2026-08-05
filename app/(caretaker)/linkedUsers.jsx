@@ -12,12 +12,17 @@ import { Screen } from '@/components/layout';
 import { Title, Body } from '@/components/typography';
 import { LinkedSeniorCard, MedicationScheduleCard } from '@/components/caretaker';
 import { SectionHeader } from '@/components/senior';
-import { useCaregiverStore, useMedicationStore } from '@/store';
+import { useMedicationStore, useConnectionStore } from '@/store';
 
 export default function LinkedUsersScreen() {
   const router = useRouter();
-  const linkedSeniors = useCaregiverStore((s) => s.linkedSeniors);
+  const connectedSeniors = useConnectionStore((s) => s.connectedSeniors);
+  const loadConnectedSeniors = useConnectionStore((s) => s.loadConnectedSeniors);
   const medications = useMedicationStore((s) => s.medications);
+
+  React.useEffect(() => {
+    loadConnectedSeniors();
+  }, []);
 
   return (
     <Screen style={styles.screen}>
@@ -33,9 +38,14 @@ export default function LinkedUsersScreen() {
         </View>
 
         <SectionHeader title="Linked Seniors" />
-        {linkedSeniors.map((senior) => (
+        {connectedSeniors.length === 0 && (
+          <View style={{ padding: spacing.xl, alignItems: 'center' }}>
+            <Body color={colors.textSecondary}>No senior connected</Body>
+          </View>
+        )}
+        {connectedSeniors.map((senior) => (
           <LinkedSeniorCard
-            key={senior.id}
+            key={senior.connection_id || senior.senior_id}
             senior={senior}
             onPress={() => {}}
           />

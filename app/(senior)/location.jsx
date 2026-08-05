@@ -23,7 +23,7 @@ import {
   FloatingSOS,
   SOSModal,
 } from '@/components/senior';
-import { useCompanionStore } from '@/store';
+import { useCompanionStore, useConnectionStore } from '@/store';
 
 function GPSStatusRow({ accuracy, lastUpdated }) {
   const pulseAnim = useRef(new Animated.Value(1)).current;
@@ -100,7 +100,8 @@ const gpsStyles = StyleSheet.create({
 export default function SeniorLocationScreen() {
   const senior = useCompanionStore((s) => s.senior);
   const safeZone = useCompanionStore((s) => s.safeZone);
-  const caregiver = useCompanionStore((s) => s.caregiver);
+  const connectedCaregivers = useConnectionStore((s) => s.connectedCaregivers);
+  const caregiverName = connectedCaregivers.length > 0 ? connectedCaregivers[0].caregiver_name.split(' ')[0] : 'your caregiver';
 
   const [isSharing, setIsSharing] = useState(true);
   const [sosVisible, setSosVisible] = useState(false);
@@ -111,8 +112,8 @@ export default function SeniorLocationScreen() {
       Alert.alert(
         next ? 'Location Sharing Resumed' : 'Location Sharing Paused',
         next
-          ? `${caregiver?.name || 'Sarah'} can now see your live GPS location.`
-          : 'Sharing paused. Sarah will only be notified on emergency SOS.'
+          ? `${caregiverName} can now see your live GPS location.`
+          : `Sharing paused. ${caregiverName} will only be notified on emergency SOS.`
       );
       return next;
     });
@@ -148,7 +149,7 @@ export default function SeniorLocationScreen() {
         {/* Safe zone status */}
         <SafeZoneCard
           zoneName={safeZone?.name || 'Greenwood Safe Zone'}
-          caregiverName={caregiver?.name || 'Sarah'}
+          caregiverName={caregiverName}
           lastUpdated={safeZone?.lastUpdated || '20 sec ago'}
           isSafe={safeZone?.status === 'inside'}
         />
@@ -159,7 +160,7 @@ export default function SeniorLocationScreen() {
           accuracy={safeZone?.accuracy || 'High (±4m)'}
           lastUpdated={safeZone?.lastUpdated || '20 sec ago'}
           isSharing={isSharing}
-          caregiverName={caregiver?.name || 'Sarah'}
+          caregiverName={caregiverName}
         />
 
         <View style={styles.shareBtnWrap}>
@@ -181,7 +182,7 @@ export default function SeniorLocationScreen() {
         onCancel={() => setSosVisible(false)}
         onConfirm={() => {
           setSosVisible(false);
-          Alert.alert('Emergency Alert Sent', 'Sarah has been notified and emergency services are on standby.');
+          Alert.alert('Emergency Alert Sent', `${caregiverName} has been notified and emergency services are on standby.`);
         }}
       />
     </Screen>

@@ -33,7 +33,7 @@ import {
   SOSModal,
   EmergencyBar,
 } from '@/components/senior';
-import { useCompanionStore } from '@/store';
+import { useCompanionStore, useConnectionStore } from '@/store';
 
 export default function SeniorJourneyScreen() {
   const router = useRouter();
@@ -52,6 +52,10 @@ export default function SeniorJourneyScreen() {
   const [travelMode, setTravelMode] = useState('walking');
   const [audioEnabled, setAudioEnabled] = useState(true);
   const [sosVisible, setSosVisible] = useState(false);
+  const connectedCaregivers = useConnectionStore((s) => s.connectedCaregivers);
+  const caregiver = connectedCaregivers.length > 0 ? connectedCaregivers[0] : null;
+  const caregiverName = caregiver ? caregiver.caregiver_name.split(' ')[0] : 'your caregiver';
+  const caregiverPhone = caregiver ? caregiver.caregiver_phone : '+15550192831';
 
   const isArrived = currentDirection === 'D';
   const dest = activeDestination || selectedDest;
@@ -147,8 +151,8 @@ export default function SeniorJourneyScreen() {
 
         {/* Bottom emergency bar */}
         <EmergencyBar
-          caregiverName="Sarah"
-          caregiverPhone="+15550192831"
+          caregiverName={caregiverName}
+          caregiverPhone={caregiverPhone}
           onSOSPress={() => setSosVisible(true)}
           onStopJourney={() => {
             stopGuidance();
@@ -161,7 +165,7 @@ export default function SeniorJourneyScreen() {
           onCancel={() => setSosVisible(false)}
           onConfirm={() => {
             setSosVisible(false);
-            Alert.alert('Emergency Alert Sent', 'Sarah has been notified.');
+            Alert.alert('Emergency Alert Sent', `${caregiverName} has been notified.`);
           }}
         />
       </Screen>
@@ -256,7 +260,7 @@ export default function SeniorJourneyScreen() {
         onCancel={() => setSosVisible(false)}
         onConfirm={() => {
           setSosVisible(false);
-          Alert.alert('Emergency Alert Sent', 'Sarah has been notified.');
+          Alert.alert('Emergency Alert Sent', `${caregiverName} has been notified.`);
         }}
       />
     </Screen>

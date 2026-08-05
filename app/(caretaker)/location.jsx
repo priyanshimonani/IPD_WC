@@ -13,12 +13,13 @@ import { Screen } from '@/components/layout';
 import { Title, Body } from '@/components/typography';
 import { CaretakerMapPlaceholder, SafeZoneCard } from '@/components/caretaker';
 import { SectionHeader } from '@/components/senior';
-import { useCaregiverStore } from '@/store';
+import { useCaregiverStore, useConnectionStore } from '@/store';
 
 export default function CaretakerLocationScreen() {
   const safeZones = useCaregiverStore((s) => s.safeZones);
-  const linkedSeniors = useCaregiverStore((s) => s.linkedSeniors);
-  const senior = linkedSeniors[0];
+  const connectedSeniors = useConnectionStore((s) => s.connectedSeniors);
+  const senior = connectedSeniors.length > 0 ? connectedSeniors[0] : null;
+  const seniorName = senior?.senior_name || 'your senior';
 
   const handleAddZone = () => {
     Alert.alert(
@@ -37,14 +38,14 @@ export default function CaretakerLocationScreen() {
         <View style={styles.pageHeader}>
           <Title style={styles.pageTitle}>Location</Title>
           <Body color={colors.textSecondary}>
-            Eleanor's current location and safe zones.
+            {seniorName}'s current location and safe zones.
           </Body>
         </View>
 
         {/* Mock map */}
         <SectionHeader title="Current Location" />
         <CaretakerMapPlaceholder
-          seniorName={senior?.name || 'Eleanor'}
+          seniorName={seniorName}
           address={senior?.address || '420 Elm Street, Greenwood'}
           status={senior?.status || 'safe'}
           height={240}

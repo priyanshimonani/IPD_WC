@@ -11,7 +11,7 @@ import { View, Pressable, StyleSheet, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, spacing, radius, shadows } from '@/theme';
 import { Title, Body, Label, Caption } from '@/components/typography';
-import { useMedicationStore } from '@/store';
+import { useMedicationStore, useConnectionStore } from '@/store';
 
 const PRIORITY_COLOR = {
   High:   colors.error,
@@ -26,6 +26,9 @@ const STATUS_CONFIG = {
 };
 
 export default function MedicationListItem({ medication, onEdit, style }) {
+  const connectedSeniors = useConnectionStore((s) => s.connectedSeniors);
+  const seniorName = connectedSeniors.length > 0 ? connectedSeniors[0].senior_name.split(' ')[0] : 'your senior';
+  
   const setMedicationStatus = useMedicationStore((s) => s.setMedicationStatus);
   const deleteMedication = useMedicationStore((s) => s.deleteMedication);
   const duplicateMedication = useMedicationStore((s) => s.duplicateMedication);
@@ -39,7 +42,7 @@ export default function MedicationListItem({ medication, onEdit, style }) {
   const handleDelete = () => {
     Alert.alert(
       'Delete Medication',
-      `Remove ${medication.name} from Eleanor's schedule?`,
+      `Remove ${medication.name} from ${seniorName}'s schedule?`,
       [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Delete', style: 'destructive', onPress: () => deleteMedication(medication.id) },

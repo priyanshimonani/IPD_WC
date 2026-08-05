@@ -13,7 +13,7 @@ import { Title, Body, Label, Caption } from '@/components/typography';
 
 export default function CurrentActivityCard({
   activity = 'At Home',
-  detail = 'Eleanor is resting at 420 Elm Street',
+  detail = 'Senior is resting at 420 Elm Street',
   eta = null,
   destination = null,
   icon = 'home',

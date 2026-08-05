@@ -24,9 +24,12 @@ import { colors, spacing, radius, shadows } from '@/theme';
 import { Screen } from '@/components/layout';
 import { Title, Label } from '@/components/typography';
 import { SectionHeader, SettingRow } from '@/components/senior';
+import { useConnectionStore } from '@/store';
 
 export default function SeniorSettingsScreen() {
   const router = useRouter();
+  const connectedCaregivers = useConnectionStore((s) => s.connectedCaregivers);
+  const caregiverName = connectedCaregivers.length > 0 ? connectedCaregivers[0].caregiver_name.split(' ')[0] : 'your caregiver';
 
   const [notifications, setNotifications] = useState(true);
   const [highContrast, setHighContrast] = useState(false);
@@ -61,7 +64,7 @@ export default function SeniorSettingsScreen() {
           <SettingRow
             icon="notifications"
             title="Caregiver Alerts"
-            subtitle="Notify Sarah when completing daily steps"
+            subtitle={`Notify ${caregiverName} when completing daily steps`}
             value={notifications}
             onValueChange={setNotifications}
           />

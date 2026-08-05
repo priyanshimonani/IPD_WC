@@ -5,7 +5,7 @@
  * Personal details, relationship, notification preferences, logout.
  */
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, ScrollView, StyleSheet, Switch, Pressable, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -13,7 +13,11 @@ import { colors, spacing, radius, shadows } from '@/theme';
 import { Screen } from '@/components/layout';
 import { Title, Body, Label, Caption } from '@/components/typography';
 import { SectionHeader } from '@/components/senior';
-import { useCaregiverStore, useAuthStore } from '@/store';
+import {
+  useCaregiverStore,
+  useAuthStore,
+  useConnectionStore,
+} from '@/store';
 import { authService } from '@/services/authService';
 import { connectionService } from '@/services';
 import { Button } from '@/components/ui';
@@ -52,14 +56,30 @@ function ToggleRow({ icon, label, subtitle, value, onChange }) {
 
 export default function CaretakerProfileScreen() {
   const router = useRouter();
+  const profile = useAuthStore((s) => s.profile);
+
   const caregiver = useCaregiverStore((s) => s.caregiver);
   const updateNotificationPrefs = useCaregiverStore((s) => s.updateNotificationPrefs);
   const logout = useAuthStore((s) => s.logout);
+
+  const connectedSeniors = useConnectionStore(
+  (s) => s.connectedSeniors
+);
+
+const loadConnectedSeniors = useConnectionStore(
+  (s) => s.loadConnectedSeniors
+);
 
   const [notifyOnSOS, setNotifyOnSOS] = useState(caregiver?.notifyOnSOS ?? true);
   const [notifyOnDeviation, setNotifyOnDeviation] = useState(caregiver?.notifyOnDeviation ?? true);
   const [notifyOnMissedMed, setNotifyOnMissedMed] = useState(caregiver?.notifyOnMissedMed ?? true);
   const [notifyOnLowBattery, setNotifyOnLowBattery] = useState(caregiver?.notifyOnLowBattery ?? true);
+
+  useEffect(() => {
+  loadConnectedSeniors();
+}, []);
+
+  const seniorName = connectedSeniors.length > 0 ? connectedSeniors[0].senior_name : 'your senior';
 
   const handleToggle = (key, value) => {
     updateNotificationPrefs({ [key]: value });
@@ -105,7 +125,7 @@ export default function CaretakerProfileScreen() {
           <View style={styles.avatar}>
             <Ionicons name="person" size={40} color={colors.primaryBlue} />
           </View>
-          <Title style={styles.heroName}>{caregiver?.fullName || 'Sarah Vance'}</Title>
+          <Title style={styles.heroName}>{profile?.full_name ?? 'Caregiver'}</Title>
           
           <Body color={colors.textSecondary}>{caregiver?.relationship}</Body>
         </View>
@@ -113,8 +133,8 @@ export default function CaretakerProfileScreen() {
         {/* Personal details */}
         <SectionHeader title="Personal Details" />
         <View style={styles.infoCard}>
-          <InfoRow icon="call" label="Phone" value={caregiver?.phone || '+1 (555) 019-2831'} />
-          <InfoRow icon="mail" label="Email" value={caregiver?.email || 'sarah.vance@wearcare.io'} />
+          <InfoRow icon="call" label="Phone" value= {profile?.phone ?? '-'} />
+          <InfoRow icon="mail" label="Email" value= {profile?.email || '-'} />
           <InfoRow icon="people" label="Relationship" value={caregiver?.relationship} />
           <Button
   label="Connections"
@@ -130,7 +150,7 @@ export default function CaretakerProfileScreen() {
           <ToggleRow
             icon="warning"
             label="SOS Alerts"
-            subtitle="Immediate SOS from Eleanor"
+            subtitle={`Immediate SOS from ${seniorName}`}
             value={notifyOnSOS}
             onChange={(v) => { setNotifyOnSOS(v); handleToggle('notifyOnSOS', v); }}
           />
@@ -138,7 +158,7 @@ export default function CaretakerProfileScreen() {
           <ToggleRow
             icon="medkit"
             label="Missed Medication"
-            subtitle="When Eleanor skips a dose"
+            subtitle={`When ${seniorName} skips a dose`}
             value={notifyOnMissedMed}
             onChange={(v) => { setNotifyOnMissedMed(v); handleToggle('notifyOnMissedMed', v); }}
           />
@@ -146,7 +166,7 @@ export default function CaretakerProfileScreen() {
           <ToggleRow
             icon="location"
             label="Safe Zone Alerts"
-            subtitle="When Eleanor leaves a safe zone"
+            subtitle={`When ${seniorName} leaves a safe zone`}
             value={notifyOnDeviation}
             onChange={(v) => { setNotifyOnDeviation(v); handleToggle('notifyOnDeviation', v); }}
           />
@@ -174,7 +194,11 @@ export default function CaretakerProfileScreen() {
           <View style={styles.divider} />
           <View style={styles.aboutRow}>
             <Body style={styles.aboutLabel}>Linked Senior</Body>
-            <Caption color={colors.textSecondary}>Eleanor Vance</Caption>
+            <Caption color={colors.textSecondary}>
+  {connectedSeniors.length
+    ? connectedSeniors[0].senior_name
+    : 'No senior connected'}
+</Caption>
           </View>
         </View>
 
