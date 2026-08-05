@@ -19,6 +19,7 @@ const TAB_CONFIG = {
   journey:  { label: 'Journey',  icon: 'compass',  iconOutline: 'compass-outline'  },
   location: { label: 'Location', icon: 'location', iconOutline: 'location-outline' },
   profile:  { label: 'Profile',  icon: 'person',   iconOutline: 'person-outline'   },
+  'ble-test': { label: 'BLE Test', icon: 'hardware-chip', iconOutline: 'hardware-chip-outline' },
 };
 
 function TabItem({ route, isFocused, onPress, onLongPress }) {

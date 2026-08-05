@@ -1,90 +1,177 @@
 /**
- * hardware/ble/bleService.js – BLE Service Manager (Placeholder)
+ * hardware/ble/bleService.js
  *
- * Responsible for all Bluetooth Low Energy lifecycle operations:
- * - Initializing and managing the BleManager instance
- * - Requesting Bluetooth + location permissions
- * - Scanning for WearCare ESP32 devices
- * - Establishing and maintaining device connections
- * - Discovering GATT services and characteristics
- * - Subscribing to notifications (sensor data, GPS, alerts)
- * - Handling disconnection, reconnection, and error recovery
- *
- * Uses:
- *   react-native-ble-plx  – BLE communication
- *   hardware/ble/bleConstants.js – UUIDs and scan config
- *
- * TODO: Implement when hardware integration phase begins.
+ * Temporary BLE implementation for ESP32 testing.
+ * Supports:
+ * - Initialize BLE manager
+ * - Request Android permissions
+ * - Scan for nearby devices
+ * - Connect to ESP32
+ * - Disconnect
+ * - Send simple commands (L, R, S, D, E...)
  */
 
-// import { BleManager } from 'react-native-ble-plx';
-// import { SERVICES, CHARACTERISTICS, DEVICE, SCAN } from './bleConstants';
+import { BleManager } from 'react-native-ble-plx';
+import { PermissionsAndroid, Platform } from 'react-native';
+import { Buffer } from 'buffer';
 
-// ── BleManager Instance (singleton) ──────────────────────────
-// let manager = null;
+import {
+  SERVICES,
+  CHARACTERISTICS,
+  DEVICE,
+  SCAN,
+} from './bleConstants';
+
+let manager = null;
+let connectedDevice = null;
 
 export const bleService = {
   /**
-   * TODO: Initialize the BleManager singleton.
-   * Call once at app startup (e.g., in root _layout.jsx).
+   * Initialize BLE manager
    */
-  initialize: () => {
-    // TODO: manager = new BleManager();
+  initialize() {
+    if (!manager) {
+      manager = new BleManager();
+    }
   },
 
   /**
-   * TODO: Request Bluetooth and location permissions (Android 12+ / iOS).
-   * @returns {Promise<boolean>} true if all permissions granted
+   * Request Bluetooth permissions (Android)
    */
-  requestPermissions: async () => {
-    // TODO: implement using react-native-permissions
-    return false;
+  async requestPermissions() {
+    if (Platform.OS !== 'android') return true;
+
+    const permissions = [
+      PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION,
+    ];
+
+    if (Platform.Version >= 31) {
+      permissions.push(
+        PermissionsAndroid.PERMISSIONS.BLUETOOTH_SCAN,
+        PermissionsAndroid.PERMISSIONS.BLUETOOTH_CONNECT
+      );
+    }
+
+    const result = await PermissionsAndroid.requestMultiple(permissions);
+
+    return Object.values(result).every(
+      value => value === PermissionsAndroid.RESULTS.GRANTED
+    );
   },
 
   /**
-   * TODO: Start scanning for WearCare ESP32 devices.
-   * Filters by DEVICE.NAME_PREFIX.
-   * @param {Function} onDeviceFound - callback(device)
+   * Scan for BLE devices
    */
-  startScan: (onDeviceFound) => {
-    // TODO: implement
+  startScan(onDeviceFound) {
+    if (!manager) this.initialize();
+
+    manager.stopDeviceScan();
+
+    manager.startDeviceScan(null, null, (error, device) => {
+      if (error) {
+        console.log('BLE Scan Error:', error);
+        return;
+      }
+
+      if (!device) return;
+
+      console.log('Found:', device.name, device.id);
+
+      // Show all devices for now
+      onDeviceFound(device);
+    });
+
+    setTimeout(() => {
+      manager.stopDeviceScan();
+    }, SCAN.DURATION_MS);
   },
 
   /**
-   * TODO: Stop an active BLE scan.
+   * Stop scanning
    */
-  stopScan: () => {
-    // TODO: implement
+  stopScan() {
+    manager?.stopDeviceScan();
   },
 
   /**
-   * TODO: Connect to a specific BLE device by ID.
-   * @param {string} deviceId
-   * @returns {Promise<Device>}
+   * Connect to selected device
    */
-  connect: async (deviceId) => {
-    // TODO: implement
+  async connect(deviceId) {
+    if (!manager) this.initialize();
+
+    try {
+      connectedDevice = await manager.connectToDevice(deviceId);
+
+      await connectedDevice.discoverAllServicesAndCharacteristics();
+
+      console.log('Connected:', connectedDevice.name);
+
+      return connectedDevice;
+    } catch (err) {
+      console.log(err);
+
+      throw err;
+    }
   },
 
   /**
-   * TODO: Disconnect from the active device.
+   * Disconnect
    */
-  disconnect: async () => {
-    // TODO: implement
+  async disconnect() {
+    if (!connectedDevice) return;
+
+    try {
+      await connectedDevice.cancelConnection();
+    } finally {
+      connectedDevice = null;
+    }
   },
 
   /**
-   * TODO: Subscribe to sensor data notifications.
-   * @param {Function} onData - callback(parsedData)
+   * Send command to ESP32
+   *
+   * Example:
+   * sendCommand("L")
+   * sendCommand("R")
+   * sendCommand("S")
    */
-  subscribeToSensorData: (onData) => {
-    // TODO: implement
+  async sendCommand(command) {
+    if (!connectedDevice) {
+      throw new Error('No BLE device connected.');
+    }
+
+    const base64 = Buffer.from(command).toString('base64');
+
+    await connectedDevice.writeCharacteristicWithResponseForService(
+      SERVICES.WEARCARE_PRIMARY,
+      CHARACTERISTICS.COMMAND_WRITE,
+      base64
+    );
+
+    console.log('Sent BLE command:', command);
   },
 
   /**
-   * TODO: Destroy the BleManager. Call on app teardown.
+   * Get connected device
    */
-  destroy: () => {
-    // TODO: manager?.destroy();
+  getConnectedDevice() {
+    return connectedDevice;
+  },
+
+  /**
+   * Check connection
+   */
+  isConnected() {
+    return connectedDevice !== null;
+  },
+
+  /**
+   * Destroy manager
+   */
+  destroy() {
+    manager?.destroy();
+
+    manager = null;
+    connectedDevice = null;
   },
 };
