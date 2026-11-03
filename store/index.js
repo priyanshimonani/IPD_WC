@@ -13,3 +13,4 @@ export { useAlertStore } from './alertStore';
 export { useMedicationStore } from './medicationStore';
 export { useCaregiverStore } from './caregiverStore';
 export { useConnectionStore } from './connectionStore';
+export { useSOSStore } from './sosStore';

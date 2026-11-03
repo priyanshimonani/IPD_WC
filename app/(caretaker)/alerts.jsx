@@ -8,6 +8,7 @@
 
 import React, { useState } from 'react';
 import { View, ScrollView, StyleSheet, Pressable } from 'react-native';
+import { useRouter } from 'expo-router';
 import { colors, spacing, radius } from '@/theme';
 import { Screen } from '@/components/layout';
 import { Title, Body, Caption } from '@/components/typography';
@@ -17,6 +18,7 @@ import { useAlertStore, useConnectionStore } from '@/store';
 const FILTERS = ['Active', 'All', 'Resolved'];
 
 export default function AlertsScreen() {
+  const router = useRouter();
   const alerts = useAlertStore((s) => s.alerts);
   const resolveAlert = useAlertStore((s) => s.resolveAlert);
   const dismissAlert = useAlertStore((s) => s.dismissAlert);
@@ -85,6 +87,11 @@ export default function AlertsScreen() {
               alert={alert}
               onResolve={resolveAlert}
               onDismiss={dismissAlert}
+              onViewDetails={(selectedAlert) => {
+                if (['sos', 'fall_detection'].includes(selectedAlert.type)) {
+                  router.push('/(caretaker)/sos-incident');
+                }
+              }}
             />
           ))
         )}

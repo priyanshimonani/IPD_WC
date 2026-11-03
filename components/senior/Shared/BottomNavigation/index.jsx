@@ -77,6 +77,8 @@ function TabItem({ route, isFocused, onPress, onLongPress }) {
 export default function BottomNavigation({ state, descriptors, navigation }) {
   const insets = useSafeAreaInsets();
 
+  if (state.routes[state.index]?.name === 'sos') return null;
+
   const visibleRoutes = state.routes.filter(
     (route) =>
       TAB_CONFIG[route.name] &&

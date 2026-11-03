@@ -10,7 +10,7 @@
  */
 
 import { useRouter } from 'expo-router';
-import React, { useState } from 'react';
+import React from 'react';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Screen } from '@/components/layout';
@@ -18,7 +18,6 @@ import {
   CaregiverCard,
   FloatingSOS,
   LinkedWearableCard,
-  SOSModal,
   SectionHeader,
   SeniorDetailsCard,
 } from '@/components/senior';
@@ -34,15 +33,12 @@ export default function SeniorProfileScreen() {
   const connectedCaregivers = useConnectionStore((s) => s.connectedCaregivers);
   const loadConnectedCaregivers = useConnectionStore((s) => s.loadConnectedCaregivers);
   const caregiver = connectedCaregivers.length > 0 ? connectedCaregivers[0] : null;
-  const caregiverName = caregiver ? caregiver.caregiver_name.split(' ')[0] : 'your caregiver';
 
   React.useEffect(() => {
     loadConnectedCaregivers();
   }, []);
   const logout = useAuthStore((state) => state.logout);
 const setRole = useAuthStore((state) => state.setRole);
-
-  const [sosVisible, setSosVisible] = useState(false);
 
   const handleLogout = (mode = 'logout') => {
   const title =
@@ -101,8 +97,6 @@ const setRole = useAuthStore((state) => state.setRole);
           </Body>
         </View>
 
-        {/* 1. Personal Details Card */}
-        <SeniorDetailsCard senior={profile} />
 
         {/* 2. Primary Caregiver & Emergency Contact */}
         <SectionHeader title="Primary Caregiver" />
@@ -150,18 +144,13 @@ const setRole = useAuthStore((state) => state.setRole);
         <View style={styles.bottomSpacer} />
       </ScrollView>
 
-      <FloatingSOS onPress={() => setSosVisible(true)} />
-
-      <SOSModal
-        visible={sosVisible}
-        onCancel={() => setSosVisible(false)}
-        onConfirm={() => {
-          setSosVisible(false);
-          Alert.alert(
-            'Emergency Alert Sent',
-            `${caregiverName} has been notified and emergency services are on standby.`
-          );
-        }}
+      <FloatingSOS
+        onPress={() =>
+          router.push({
+            pathname: '/(senior)/sos',
+            params: { mode: 'manual', request: `${Date.now()}-${Math.random()}` },
+          })
+        }
       />
     </Screen>
   );

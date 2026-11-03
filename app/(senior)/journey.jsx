@@ -11,7 +11,7 @@
  */
 
 import React, { useState } from 'react';
-import { View, ScrollView, StyleSheet, Alert } from 'react-native';
+import { View, ScrollView, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { colors, spacing } from '@/theme';
 import { Screen } from '@/components/layout';
@@ -30,7 +30,6 @@ import {
   TransportSelector,
   SectionHeader,
   FloatingSOS,
-  SOSModal,
   EmergencyBar,
 } from '@/components/senior';
 import { useCompanionStore, useConnectionStore } from '@/store';
@@ -51,7 +50,6 @@ export default function SeniorJourneyScreen() {
   const [selectedDest, setSelectedDest] = useState(destinations[1] || destinations[0]);
   const [travelMode, setTravelMode] = useState('walking');
   const [audioEnabled, setAudioEnabled] = useState(true);
-  const [sosVisible, setSosVisible] = useState(false);
   const connectedCaregivers = useConnectionStore((s) => s.connectedCaregivers);
   const caregiver = connectedCaregivers.length > 0 ? connectedCaregivers[0] : null;
   const caregiverName = caregiver ? caregiver.caregiver_name.split(' ')[0] : 'your caregiver';
@@ -109,6 +107,11 @@ export default function SeniorJourneyScreen() {
                 distance={distanceToTurn}
               />
 
+              <AudioGuidanceToggle
+                isEnabled={audioEnabled}
+                onToggle={() => setAudioEnabled((v) => !v)}
+              />
+
               {/* Journey overview + progress bar */}
               <CurrentJourneyCard
                 destinationName={dest?.title}
@@ -119,10 +122,6 @@ export default function SeniorJourneyScreen() {
               />
 
               {/* Audio guidance toggle — future TTS */}
-              <AudioGuidanceToggle
-                isEnabled={audioEnabled}
-                onToggle={() => setAudioEnabled((v) => !v)}
-              />
 
               {/* Demo direction buttons (simulates ESP32 commands) */}
               <SectionHeader title="Simulate ESP32 Commands (Demo)" />
@@ -153,21 +152,18 @@ export default function SeniorJourneyScreen() {
         <EmergencyBar
           caregiverName={caregiverName}
           caregiverPhone={caregiverPhone}
-          onSOSPress={() => setSosVisible(true)}
+          onSOSPress={() =>
+            router.push({
+              pathname: '/(senior)/sos',
+              params: { mode: 'manual', request: `${Date.now()}-${Math.random()}` },
+            })
+          }
           onStopJourney={() => {
             stopGuidance();
             setDirectionCommand('R', '50 meters', 'Turn Right');
           }}
         />
 
-        <SOSModal
-          visible={sosVisible}
-          onCancel={() => setSosVisible(false)}
-          onConfirm={() => {
-            setSosVisible(false);
-            Alert.alert('Emergency Alert Sent', `${caregiverName} has been notified.`);
-          }}
-        />
       </Screen>
     );
   }
@@ -193,15 +189,6 @@ export default function SeniorJourneyScreen() {
           onSelectDestination={(d) => {
             setSelectedDest(d);
           }}
-        />
-
-        
-        
-        {/* Placeholder map */}
-        <MapContainer
-          destinationName={selectedDest?.title}
-          eta={selectedDest?.eta}
-          distance={selectedDest?.distance}
         />
 
         {/* Route summary card */}
@@ -249,15 +236,13 @@ export default function SeniorJourneyScreen() {
         <View style={styles.bottomSpacer} />
       </ScrollView>
 
-      <FloatingSOS onPress={() => setSosVisible(true)} />
-
-      <SOSModal
-        visible={sosVisible}
-        onCancel={() => setSosVisible(false)}
-        onConfirm={() => {
-          setSosVisible(false);
-          Alert.alert('Emergency Alert Sent', `${caregiverName} has been notified.`);
-        }}
+      <FloatingSOS
+        onPress={() =>
+          router.push({
+            pathname: '/(senior)/sos',
+            params: { mode: 'manual', request: `${Date.now()}-${Math.random()}` },
+          })
+        }
       />
     </Screen>
   );

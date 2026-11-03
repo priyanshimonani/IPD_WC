@@ -10,6 +10,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { View, ScrollView, StyleSheet, Alert, Animated } from 'react-native';
+import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, spacing, radius } from '@/theme';
 import { Screen } from '@/components/layout';
@@ -21,7 +22,6 @@ import {
   SafeZoneCard,
   SectionHeader,
   FloatingSOS,
-  SOSModal,
 } from '@/components/senior';
 import { useCompanionStore, useConnectionStore } from '@/store';
 
@@ -98,14 +98,13 @@ const gpsStyles = StyleSheet.create({
 });
 
 export default function SeniorLocationScreen() {
+  const router = useRouter();
   const senior = useCompanionStore((s) => s.senior);
   const safeZone = useCompanionStore((s) => s.safeZone);
   const connectedCaregivers = useConnectionStore((s) => s.connectedCaregivers);
   const caregiverName = connectedCaregivers.length > 0 ? connectedCaregivers[0].caregiver_name.split(' ')[0] : 'your caregiver';
 
   const [isSharing, setIsSharing] = useState(true);
-  const [sosVisible, setSosVisible] = useState(false);
-
   const handleToggleShare = () => {
     setIsSharing((prev) => {
       const next = !prev;
@@ -175,15 +174,13 @@ export default function SeniorLocationScreen() {
         <View style={styles.bottomSpacer} />
       </ScrollView>
 
-      <FloatingSOS onPress={() => setSosVisible(true)} />
-
-      <SOSModal
-        visible={sosVisible}
-        onCancel={() => setSosVisible(false)}
-        onConfirm={() => {
-          setSosVisible(false);
-          Alert.alert('Emergency Alert Sent', `${caregiverName} has been notified and emergency services are on standby.`);
-        }}
+      <FloatingSOS
+        onPress={() =>
+          router.push({
+            pathname: '/(senior)/sos',
+            params: { mode: 'manual', request: `${Date.now()}-${Math.random()}` },
+          })
+        }
       />
     </Screen>
   );

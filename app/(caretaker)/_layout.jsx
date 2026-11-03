@@ -17,6 +17,11 @@ export default function CaretakerLayout() {
         headerShown: false,
         animation: 'shift',
       }}
-    />
+    >
+      <Tabs.Screen
+        name="sos-incident"
+        options={{ href: null, title: 'SOS Incident' }}
+      />
+    </Tabs>
   );
 }

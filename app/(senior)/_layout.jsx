@@ -41,6 +41,14 @@ export default function SeniorLayout() {
         name="sos"
         options={{ href: null, title: 'Emergency SOS' }}
       />
+      <Tabs.Screen
+        name="medical-info"
+        options={{ href: null, title: 'Medical Information' }}
+      />
+      <Tabs.Screen
+        name="first-aid"
+        options={{ href: null, title: 'First Aid' }}
+      />
 
       {/* Legacy redirects hidden from tab bar */}
       <Tabs.Screen name="navigation" options={{ href: null }} />

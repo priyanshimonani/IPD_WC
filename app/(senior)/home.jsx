@@ -10,7 +10,7 @@
  *   → Today's Journey → Health → Wearable Device
  */
 
-import React, { useState } from 'react';
+import React from 'react';
 import { View, ScrollView, StyleSheet, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
 import { colors, spacing } from '@/theme';
@@ -23,7 +23,6 @@ import {
   HealthSummaryCard,
   DeviceStatusCard,
   FloatingSOS,
-  SOSModal,
   SectionHeader,
   QuickActions,
   MedicationCard,
@@ -50,8 +49,6 @@ export default function SeniorHomeScreen() {
   const stopGuidance = useCompanionStore((s) => s.stopGuidance);
   const destinations = useCompanionStore((s) => s.destinations);
   const medications = useMedicationStore((s) => s.medications);
-
-  const [sosVisible, setSosVisible] = useState(false);
 
   // Build the medication due list: active meds not yet taken, for today's times
   const dueMedications = [];
@@ -84,7 +81,10 @@ export default function SeniorHomeScreen() {
           `Heart rate 72 bpm • Blood pressure stable. ${caregiverName} received your daily check-in.`
         );
       case 'help':
-        return setSosVisible(true);
+        return router.push({
+          pathname: '/(senior)/sos',
+          params: { mode: 'manual', request: `${Date.now()}-${Math.random()}` },
+        });
     }
   };
 
@@ -110,8 +110,6 @@ export default function SeniorHomeScreen() {
         {/* 1. Warm greeting */}
         <GreetingCard name={seniorName} onVoicePress={handleVoicePress} />
 
-        {/* 2. Rotating companion status message */}
-        <CompanionMessage />
 
         {/* 3. Primary state engine — most important next action */}
         <NextStepCard onActionPress={handleStepAction} />
@@ -156,15 +154,13 @@ export default function SeniorHomeScreen() {
         <View style={styles.bottomSpacer} />
       </ScrollView>
 
-      <FloatingSOS onPress={() => setSosVisible(true)} />
-
-      <SOSModal
-        visible={sosVisible}
-        onCancel={() => setSosVisible(false)}
-        onConfirm={() => {
-          setSosVisible(false);
-          Alert.alert('Emergency Alert Sent', `${caregiverName} has been notified and emergency services are on standby.`);
-        }}
+      <FloatingSOS
+        onPress={() =>
+          router.push({
+            pathname: '/(senior)/sos',
+            params: { mode: 'manual', request: `${Date.now()}-${Math.random()}` },
+          })
+        }
       />
     </Screen>
   );
