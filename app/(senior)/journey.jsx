@@ -195,12 +195,8 @@ export default function SeniorJourneyScreen() {
           }}
         />
 
-        {/* Transport mode selector */}
-        <TransportSelector selected={travelMode} onSelect={setTravelMode} />
-
-        {/* State engine next step */}
-        <NextStepCard onActionPress={() => handleStartTrip(selectedDest)} />
-
+        
+        
         {/* Placeholder map */}
         <MapContainer
           destinationName={selectedDest?.title}

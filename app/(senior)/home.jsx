@@ -135,8 +135,7 @@ export default function SeniorHomeScreen() {
         )}
 
         {/* 6. Today's journey timeline */}
-        <SectionHeader title="Today's Journey" />
-        <DailyJourneyCard items={steps} />
+        
 
         {/* 7. Calm health summary */}
         <SectionHeader title="Health" />

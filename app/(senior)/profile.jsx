@@ -9,24 +9,24 @@
  * - Shortcut to App Settings
  */
 
-import React, { useState } from 'react';
-import { View, ScrollView, StyleSheet, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
+import React, { useState } from 'react';
+import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 
-import { colors, spacing, radius, shadows } from '@/theme';
 import { Screen } from '@/components/layout';
-import { Title, Body } from '@/components/typography';
-import { Button } from '@/components/ui';
 import {
-  SectionHeader,
-  FloatingSOS,
-  SOSModal,
-  SeniorDetailsCard,
   CaregiverCard,
+  FloatingSOS,
   LinkedWearableCard,
+  SOSModal,
+  SectionHeader,
+  SeniorDetailsCard,
 } from '@/components/senior';
-import { useAuthStore, useConnectionStore } from '@/store';
+import { Body, Title } from '@/components/typography';
+import { Button } from '@/components/ui';
 import { authService } from '@/services/authService';
+import { useAuthStore, useConnectionStore } from '@/store';
+import { colors, radius, shadows, spacing } from '@/theme';
 
 export default function SeniorProfileScreen() {
   const router = useRouter();

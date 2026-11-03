@@ -45,7 +45,7 @@ export default function GreetingCard({ name = 'Senior', onVoicePress, style }) {
         <Caption style={styles.date}>{today}</Caption>
         <Heading style={styles.greeting}>
           {getGreeting()},{'\n'}
-          <Heading style={styles.name}>{name} 👋</Heading>
+          <Heading style={styles.name}>{name} </Heading>
         </Heading>
       </View>
 
