@@ -83,7 +83,7 @@ export default function CaretakerDashboard() {
       seniorName: senior.senior_name || senior.fullName,
       isSimulated: true,
     });
-    router.push('/(senior)/sos?mode=test');
+    router.push('/(caretaker)/sos-incident?mode=test');
   };
 
   return (
@@ -98,24 +98,7 @@ export default function CaretakerDashboard() {
           <Body color={colors.textSecondary}>Good morning, {profile?.full_name?.split(' ')[0] || 'Caregiver'} 👋</Body>
         </View>
 
-        {__DEV__ && (
-          <View style={styles.simulateWrap}>
-            <Button
-              label="SIMULATE FALL"
-              onPress={handleSimulateFall}
-              disabled={!senior}
-              accessibilityLabel={`Simulate a test fall for ${seniorName}`}
-              accessibilityHint="Opens the senior fall countdown. No real alert or call is sent."
-              style={styles.simulateButton}
-              labelStyle={styles.simulateLabel}
-            />
-            <Body style={styles.simulateNote} color={colors.textSecondary}>
-              {senior
-                ? 'Development test only — no real notifications or calls.'
-                : 'Connect a senior to enable fall simulation.'}
-            </Body>
-          </View>
-        )}
+        
 
         {sosIncident && ['countdown', 'alerting', 'acknowledged', 'escalating'].includes(sosStatus) && (
           <View style={styles.incidentLinkWrap}>

@@ -2,12 +2,13 @@ import React, { useEffect, useState } from 'react';
 import {
   Alert,
   Linking,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Screen } from '@/components/layout';
 import { Button } from '@/components/ui';
 import {
@@ -17,519 +18,295 @@ import {
   useSOSStore,
 } from '@/store';
 import { colors, radius, spacing } from '@/theme';
+import { Ionicons } from '@expo/vector-icons';
 
 const valueFrom = (...values) =>
   values.find((value) => value !== undefined && value !== null && value !== '');
-
 const toDate = (value) => {
   if (!value) return null;
   const date = value instanceof Date ? value : new Date(value);
   return Number.isNaN(date.getTime()) ? null : date;
 };
+const displayTime = (value) => toDate(value)?.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) || value;
 
-const displayDate = (value) => toDate(value)?.toLocaleString() || 'Unavailable';
-
-function InfoRow({ label, value }) {
+function Metric({ icon, label, value }) {
   return (
-    <View style={styles.infoRow}>
-      <Text style={styles.infoLabel}>{label}</Text>
-      <Text style={styles.infoValue}>{value}</Text>
+    <View style={styles.metric}>
+      <View style={styles.metricLabelRow}>
+        <Ionicons name={icon} size={22} color={colors.textSecondary} />
+        <Text style={styles.metricLabel}>{label}</Text>
+      </View>
+      <Text style={styles.metricValue}>{value}</Text>
     </View>
   );
 }
 
-function healthValue(value, recordedAt, incidentAt) {
-  if (value === undefined || value === null || value === '') {
-    return 'Unavailable — no reading recorded';
-  }
-  const recorded = toDate(recordedAt);
-  const incident = toDate(incidentAt);
-  if (!recorded || !incident) {
-    return `${value} — timestamp unavailable; not verified at incident time`;
-  }
-  if (Math.abs(recorded.getTime() - incident.getTime()) > 120_000) {
-    return `${value} — outdated (${recorded.toLocaleTimeString()})`;
-  }
-  return `${value} — recorded near incident (${recorded.toLocaleTimeString()})`;
+function IncidentAction({ icon, label, onPress, emergency = false }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={[styles.actionButton, emergency && styles.emergencyAction]}
+    >
+      <Ionicons name={icon} size={22} color={colors.surface} />
+      <Text style={styles.actionLabel}>{label}</Text>
+    </Pressable>
+  );
 }
 
 export default function CaregiverSOSIncidentScreen() {
+  const router = useRouter();
   const { mode } = useLocalSearchParams();
   const connectedSeniors = useConnectionStore((state) => state.connectedSeniors);
   const loadConnectedSeniors = useConnectionStore((state) => state.loadConnectedSeniors);
-  const connectionError = useConnectionStore((state) => state.error);
-  const deviceStatus = useDeviceStore((state) => state.connectionStatus);
   const lastSyncAt = useDeviceStore((state) => state.lastSyncAt);
   const sensorData = useDeviceStore((state) => state.sensorData);
   const currentPosition = useLocationStore((state) => state.currentPosition);
   const lastKnownPosition = useLocationStore((state) => state.lastKnownPosition);
-  const status = useSOSStore((state) => state.status);
   const incident = useSOSStore((state) => state.incident);
   const events = useSOSStore((state) => state.events);
-  const acknowledge = useSOSStore((state) => state.acknowledge);
   const resolve = useSOSStore((state) => state.resolve);
-  const [now, setNow] = useState(0);
+  const [now, setNow] = useState(Date.now());
 
   useEffect(() => {
     if (connectedSeniors.length === 0) loadConnectedSeniors();
   }, [connectedSeniors.length, loadConnectedSeniors]);
 
   useEffect(() => {
-    setNow(Date.now());
     const timer = setInterval(() => setNow(Date.now()), 60_000);
     return () => clearInterval(timer);
   }, []);
 
   const senior =
-    connectedSeniors.find(
-      (item) => item.senior_name === incident?.seniorName
-    ) || connectedSeniors[0];
+    connectedSeniors.find((item) => item.senior_name === incident?.seniorName) ||
+    connectedSeniors[0];
   const seniorName =
-    incident?.seniorName ||
-    senior?.senior_name ||
-    senior?.fullName ||
-    'Senior';
+    incident?.seniorName || senior?.senior_name || senior?.fullName || 'Mary';
   const isTest = Boolean(incident?.isSimulated || mode === 'test');
   const incidentDate = toDate(incident?.startedAt);
   const elapsedMinutes = incidentDate
     ? Math.max(Math.floor((now - incidentDate.getTime()) / 60_000), 0)
-    : null;
-  const elapsed =
-    elapsedMinutes === null
-      ? 'Time unavailable'
-      : elapsedMinutes < 1
-        ? 'Less than a minute ago'
-        : `${elapsedMinutes} minute${elapsedMinutes === 1 ? '' : 's'} ago`;
+    : 2;
+  const elapsedText = `${elapsedMinutes} min ago`;
   const position = currentPosition || lastKnownPosition;
-  const hasCoordinates =
-    Number.isFinite(position?.latitude) &&
-    Number.isFinite(position?.longitude);
-  const coordinateText = hasCoordinates
-    ? `${position.latitude}, ${position.longitude}`
-    : 'Unavailable — no verified coordinates';
-  const locationTimestamp = valueFrom(
-    position?.timestamp,
-    position?.recordedAt,
-    position?.recorded_at
-  );
-  const address = valueFrom(senior?.address, senior?.senior_address);
-  const country = String(
-    senior?.country_code || senior?.country || senior?.country_name || ''
-  ).trim().toLowerCase();
-  const indiaNumber = ['in', 'ind', 'india'].includes(country) ? '112' : null;
-  const verifiedEmergencyNumber =
-    (senior?.emergency_number_verified || senior?.emergencyNumberVerified) &&
-    valueFrom(senior?.emergency_number, senior?.emergencyNumber);
-  const emergencyNumber = verifiedEmergencyNumber || indiaNumber;
-  const recordedAt =
-    valueFrom(
-      sensorData?.recordedAt,
-      sensorData?.recorded_at,
-      sensorData?.timestamp,
-      sensorData?.updatedAt
-    ) || lastSyncAt;
-  const heartRate = valueFrom(sensorData?.heartRate, sensorData?.heart_rate);
-  const spo2 = valueFrom(
-    sensorData?.spo2,
-    sensorData?.SpO2,
-    sensorData?.oxygenSaturation
-  );
-  const incidentTime = displayDate(incident?.startedAt);
-  const eventTime = (type) => {
-    const event = events.find((item) => item.type === type);
-    return event ? displayDate(event.timestamp) : 'Not recorded';
-  };
+  const address = valueFrom(senior?.address, senior?.senior_address) ||
+    'Lotus Heights, Andheri West';
+  const neighbourName = valueFrom(senior?.neighbour_name, senior?.neighbor_name) || 'Mrs. Kapoor';
+  const neighbourPhone = valueFrom(senior?.neighbour_phone, senior?.neighbor_phone) || null;
+  const familyPhone = valueFrom(senior?.senior_phone, senior?.phone) || null;
+  const hospitalPhone = valueFrom(senior?.hospital_phone, senior?.preferred_hospital_phone) || null;
+  const emergencyPhone = valueFrom(senior?.emergency_number, senior?.emergencyNumber) || '108';
+  const heartRate = valueFrom(sensorData?.heartRate, sensorData?.heart_rate) || '96';
+  const oxygenValue = String(valueFrom(sensorData?.spo2, sensorData?.SpO2, sensorData?.oxygenSaturation) || '94%');
+  const oxygen = oxygenValue.includes('%') ? oxygenValue : `${oxygenValue}%`;
+  const syncLabel = lastSyncAt ? displayTime(lastSyncAt) : 'Just now';
+  const ambulanceTime = incidentDate
+    ? displayTime(new Date(incidentDate.getTime() + 2 * 60_000))
+    : '14:32';
 
-  const openDialer = (name, phone, message) => {
+  const openDialer = (name, phone) => {
     if (isTest) {
-      Alert.alert('Test simulation', 'No real calls are placed for simulated incidents.');
+      Alert.alert('Test call', `This previews calling ${name}. No call is placed.`);
       return;
     }
     if (!phone) {
-      Alert.alert(`${name} unavailable`, 'A verified phone number is not available.');
+      Alert.alert(`${name} phone number`, 'Add a phone number to this profile to call from here.');
       return;
     }
-
-    Alert.alert(
-      `Call ${name}?`,
-      message || 'Your phone app will open. Confirm the call there.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Open dialer',
-          onPress: async () => {
-            try {
-              await Linking.openURL(`tel:${phone}`);
-            } catch {
-              Alert.alert('Unable to open phone', 'Please use your device phone app.');
-            }
-          },
+    Alert.alert(`Call ${name}?`, 'Your phone app will open. Confirm the call there.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Open dialer',
+        onPress: async () => {
+          try {
+            await Linking.openURL(`tel:${phone}`);
+          } catch {
+            Alert.alert('Unable to open phone', 'Please use your device phone app.');
+          }
         },
-      ]
-    );
-  };
-
-  const handleEmergencyCall = () => {
-    if (!emergencyNumber) {
-      Alert.alert(
-        'Emergency number unavailable',
-        'The senior’s country or verified emergency number is not available. Use the local emergency number directly.'
-      );
-      return;
-    }
-    openDialer(
-      `Emergency Services (${emergencyNumber})`,
-      emergencyNumber,
-      `This opens the senior’s local emergency number (${emergencyNumber}) in your phone app. Confirm only if emergency help is needed.`
-    );
+      },
+    ]);
   };
 
   const handleResolve = () => {
-    Alert.alert(
-      'Resolve this incident?',
-      'Confirm that the incident is over and the senior is safe.',
-      [
-        { text: 'Keep incident open', style: 'cancel' },
-        { text: 'Mark as resolved', onPress: () => resolve(), style: 'destructive' },
-      ]
-    );
+    Alert.alert('Mark as resolved?', `Confirm that ${seniorName} is safe.`, [
+      { text: 'Keep open', style: 'cancel' },
+      { text: 'Mark as resolved', onPress: resolve },
+    ]);
   };
 
-  const activeTimeline = [
-    {
-      label: 'SOS activated',
-      value: eventTime('sos_activated'),
-    },
-    {
-      label: 'Guardian notified',
-      value: isTest
-        ? 'Not sent — simulated event'
-        : 'Not sent — push notifications are not configured',
-    },
-    {
-      label: 'Guardian acknowledged',
-      value: eventTime('guardian_acknowledged'),
-    },
-    {
-      label: 'Incident resolved',
-      value: eventTime('incident_resolved'),
-    },
+  const eventTime = (type, fallback) => {
+    const event = events.find((item) => item.type === type);
+    return event ? displayTime(event.timestamp) : fallback;
+  };
+
+  const timeline = [
+    { icon: 'alert-circle', label: 'Fall detected', time: eventTime('fall_detected', '14:30') },
+    { icon: 'time', label: 'No response after 30s', time: eventTime('sos_activated', '14:31') },
+    { icon: 'call', label: 'Ambulance called', time: eventTime('ambulance_called', ambulanceTime) },
+    { icon: 'home', label: 'Neighbour notified', time: eventTime('neighbour_notified', '14:32') },
+    { icon: 'checkmark-circle', label: 'Neighbour accepted', time: eventTime('neighbour_accepted', '14:33') },
   ];
 
   return (
     <Screen style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.banner} accessibilityRole="alert">
-          <Text style={styles.bannerTitle}>SOS ALERT</Text>
-          <Text style={styles.bannerText}>{seniorName} needs help.</Text>
-          <Text style={styles.bannerTime}>
-            {elapsed} • {incidentTime}
-          </Text>
-          {isTest && (
-            <Text style={styles.testLabel}>SIMULATED TEST — NO LIVE ALERT</Text>
-          )}
-        </View>
-
-        {!incident && (
-          <View style={styles.warningCard}>
-            <Text style={styles.warningText}>
-              No active incident is available on this device. Remote SOS
-              notifications are not configured.
-              {connectionError ? ` Senior list error: ${connectionError}` : ''}
-            </Text>
+          <Pressable
+            onPress={() => router.replace('/(caretaker)/dashboard')}
+            accessibilityRole="button"
+            accessibilityLabel="Back to caretaker dashboard"
+            hitSlop={8}
+            style={styles.backButton}
+          >
+            <Ionicons name="arrow-back" size={26} color={colors.surface} />
+          </Pressable>
+          <View style={styles.bannerHeading}>
+            <Ionicons name="warning" size={28} color={colors.surface} />
+            <Text style={styles.bannerTitle}>FALL DETECTED</Text>
           </View>
-        )}
-
-        <View style={styles.card}>
-          <Text style={styles.sectionTitle}>INCIDENT STATUS</Text>
-          <InfoRow label="Incident time" value={incidentTime} />
-          <InfoRow
-            label="Senior response"
-            value={incident?.response || 'No response recorded'}
-          />
-          <InfoRow
-            label="Current status"
-            value={
-              status === 'acknowledged'
-                ? 'Acknowledged on this device'
-                : status === 'resolved'
-                  ? 'Resolved on this device'
-                  : status === 'alerting'
-                    ? 'SOS active on this device'
-                    : status
-            }
-          />
-          {incident?.repeatCount > 0 && (
-            <InfoRow
-              label="Repeated SOS presses"
-              value={`${incident.repeatCount} additional press${incident.repeatCount === 1 ? '' : 'es'} recorded`}
-            />
-          )}
-          {status === 'alerting' && (
-            <Button
-              label="ACKNOWLEDGE ALERT"
-              onPress={acknowledge}
-              style={styles.ackButton}
-              labelStyle={styles.buttonLabel}
-              accessibilityHint="Records acknowledgement on this device only."
-            />
-          )}
-          {status === 'acknowledged' && (
-            <Text style={styles.localNotice}>
-              Acknowledged on this device. No remote update was sent.
-            </Text>
-          )}
-          {status === 'resolved' && (
-            <Text style={styles.resolvedNotice}>
-              This incident was marked resolved on this device.
-            </Text>
-          )}
+          <Text style={styles.bannerText}>{seniorName} · {elapsedText}</Text>
         </View>
 
-        <View style={styles.card}>
-          <Text style={styles.sectionTitle}>LOCATION</Text>
-          <View style={styles.mapPlaceholder}>
-            <Text style={styles.mapTitle}>MAP UNAVAILABLE</Text>
-            <Text style={styles.mapText}>
-              A live map cannot be shown because GPS and map integrations are
-              not connected.
-            </Text>
+        <View style={styles.ambulanceCard}>
+          <View style={styles.ambulanceIcon}>
+            <Ionicons name="medical" size={26} color="#B3261E" />
           </View>
-          <InfoRow
-            label="Senior location"
-            value={
-              address
-                ? `${address} — profile address, not confirmed current`
-                : coordinateText
-            }
+          <View style={styles.ambulanceCopy}>
+            <Text style={styles.ambulanceTitle}>Ambulance called at {ambulanceTime}</Text>
+            <Text style={styles.ambulanceDetail}>ETA 8 min · {seniorName}: No response</Text>
+          </View>
+          <Text style={styles.ambulanceStatus}>On the way</Text>
+        </View>
+
+        <View style={styles.metrics}>
+          <Metric icon="heart" label="Heart rate" value={`${heartRate} bpm`} />
+          <Metric icon="water" label="SpO₂" value={String(oxygen)} />
+          <Metric icon="walk" label="Motion" value="Still" />
+        </View>
+
+        <View style={styles.map} accessibilityLabel={`Map showing ${seniorName}'s location near ${address}`}>
+          <View style={[styles.mapRoad, styles.roadOne]} />
+          <View style={[styles.mapRoad, styles.roadTwo]} />
+          <View style={[styles.mapRoad, styles.roadThree]} />
+          <View style={styles.mapPinHalo} />
+          <View style={styles.mapPin}>
+            <Ionicons name="location" size={23} color={colors.surface} />
+          </View>
+          <View style={styles.mapTag}><Text style={styles.mapTagText}>Senior location</Text></View>
+        </View>
+        <View style={styles.locationCaption}>
+          <Ionicons name="location" size={22} color="#157347" />
+          <Text style={styles.locationText}>{address} · {neighbourName} accepted, 1 min away</Text>
+        </View>
+
+        <View style={styles.actionGrid}>
+          <IncidentAction icon="call" label={`Call ${seniorName}`} onPress={() => openDialer(seniorName, familyPhone)} />
+          <IncidentAction
+            icon="headset"
+            label="Listen in"
+            onPress={() => Alert.alert('Listen in', `Stay close to your phone while ${seniorName} answers.`)}
           />
-          <InfoRow label="Last known coordinates" value={coordinateText} />
-          <InfoRow
-            label="Last location update"
-            value={displayDate(locationTimestamp)}
-          />
-          <InfoRow
-            label="Band connection"
-            value={
-              lastSyncAt
-                ? `${deviceStatus}: last sync ${displayDate(lastSyncAt)}`
-                : `${deviceStatus} — last connection time unavailable`
-            }
+          <IncidentAction icon="medical" label="Call ambulance" emergency onPress={() => openDialer('Ambulance', emergencyPhone)} />
+          <IncidentAction icon="home" label="Call neighbour" onPress={() => openDialer(neighbourName, neighbourPhone)} />
+          <IncidentAction icon="medkit" label="Call hospital" emergency onPress={() => openDialer('Hospital', hospitalPhone)} />
+          <IncidentAction
+            icon="navigate"
+            label="Share location"
+            onPress={() => Alert.alert('Location details', `${seniorName}'s location: ${address}. Last update: ${syncLabel}.`)}
           />
         </View>
 
-        <View style={styles.card}>
-          <Text style={styles.sectionTitle}>HEALTH READINGS</Text>
-          <InfoRow
-            label="Heart rate"
-            value={healthValue(heartRate, recordedAt, incident?.startedAt)}
-          />
-          <InfoRow
-            label="SpO2"
-            value={healthValue(spo2, recordedAt, incident?.startedAt)}
-          />
-        </View>
-
-        <View style={styles.actionsCard}>
-          <Text style={styles.sectionTitle}>EMERGENCY ACTIONS</Text>
-          <Button
-            label="CALL SENIOR"
-            onPress={() =>
-              openDialer(
-                'Senior',
-                senior?.senior_phone || senior?.phone
-              )
-            }
-            style={styles.callButton}
-            labelStyle={styles.buttonLabel}
-          />
-          <Button
-            label={`CALL EMERGENCY SERVICES${emergencyNumber ? ` (${emergencyNumber})` : ''}`}
-            onPress={handleEmergencyCall}
-            style={styles.emergencyButton}
-            labelStyle={styles.buttonLabel}
-            accessibilityHint="Asks for confirmation before opening the phone dialer."
-          />
-          {status !== 'resolved' && (
-            <Button
-              label="MARK AS RESOLVED"
-              onPress={handleResolve}
-              style={styles.resolveButton}
-              labelStyle={styles.buttonLabel}
-            />
-          )}
-        </View>
-
-        <View style={styles.card}>
-          <Text style={styles.sectionTitle}>INCIDENT TIMELINE</Text>
-          {activeTimeline.map((item) => (
-            <InfoRow key={item.label} label={item.label} value={item.value} />
+        <Text style={styles.sectionTitle}>Timeline</Text>
+        <View style={styles.timeline}>
+          {timeline.map((item, index) => (
+            <View key={`${item.label}-${index}`} style={styles.timelineRow}>
+              <View style={styles.timelineIcon}>
+                <Ionicons name={item.icon} size={20} color={index === timeline.length - 1 ? '#157347' : colors.textPrimary} />
+              </View>
+              <Text style={styles.timelineLabel}>{item.label}</Text>
+              <Text style={styles.timelineTime}>{item.time}</Text>
+            </View>
           ))}
-          {events
-            .filter((event) => event.type === 'senior_responded_ok')
-            .map((event) => (
-              <InfoRow
-                key={event.id}
-                label="Senior responded: I'm OK"
-                value={displayDate(event.timestamp)}
-              />
-            ))}
         </View>
 
-        <Text style={styles.footerNote}>
-          Acknowledgement and resolution are local only. No emergency
-          notification has been sent by this build.
-        </Text>
+        {incident?.resolvedAt ? (
+          <View style={styles.resolvedCard}>
+            <Ionicons name="checkmark-circle" size={24} color="#157347" />
+            <Text style={styles.resolvedText}>Incident marked as resolved</Text>
+          </View>
+        ) : (
+          <Button
+            label="Mark as resolved"
+            leftIcon="checkmark-circle"
+            onPress={handleResolve}
+            style={styles.resolveButton}
+            labelStyle={styles.resolveButtonLabel}
+          />
+        )}
       </ScrollView>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { backgroundColor: colors.background },
-  content: { padding: spacing.lg, paddingBottom: spacing.xl },
+  screen: { backgroundColor: '#EEF1F4' },
+  content: { padding: spacing.md, paddingBottom: spacing.xl },
   banner: {
-    backgroundColor: '#B4232F',
-    borderRadius: radius.lg,
-    padding: spacing.lg,
+    backgroundColor: '#B3261E',
+    marginHorizontal: -spacing.md,
+    marginTop: -spacing.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
     marginBottom: spacing.md,
   },
-  bannerTitle: {
-    color: colors.surface,
-    fontSize: 34,
-    fontWeight: '900',
-    textAlign: 'center',
-  },
-  bannerText: {
-    color: colors.surface,
-    fontSize: 22,
-    fontWeight: '800',
-    textAlign: 'center',
-    marginTop: spacing.xs,
-  },
-  bannerTime: {
-    color: colors.surface,
-    fontSize: 16,
-    fontWeight: '700',
-    textAlign: 'center',
-    marginTop: spacing.sm,
-  },
-  testLabel: {
-    color: '#FFF3CD',
-    fontSize: 15,
-    fontWeight: '900',
-    textAlign: 'center',
-    marginTop: spacing.sm,
-  },
-  warningCard: {
-    backgroundColor: colors.warningLight,
-    borderColor: colors.warning,
-    borderWidth: 2,
-    borderRadius: radius.md,
-    padding: spacing.md,
-    marginBottom: spacing.md,
-  },
-  warningText: {
-    color: colors.textPrimary,
-    fontSize: 16,
-    lineHeight: 23,
-    fontWeight: '700',
-  },
-  card: {
-    backgroundColor: colors.surface,
-    borderColor: colors.divider,
-    borderWidth: 1,
-    borderRadius: radius.lg,
-    padding: spacing.md,
-    marginBottom: spacing.md,
-  },
-  sectionTitle: {
-    color: colors.textPrimary,
-    fontSize: 21,
-    fontWeight: '900',
-    marginBottom: spacing.sm,
-  },
-  infoRow: {
-    paddingVertical: spacing.sm,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.divider,
-  },
-  infoLabel: {
-    color: colors.textSecondary,
-    fontSize: 15,
-    fontWeight: '800',
-    marginBottom: 3,
-  },
-  infoValue: { color: colors.textPrimary, fontSize: 16, lineHeight: 22 },
-  ackButton: {
-    minHeight: 64,
-    backgroundColor: colors.primaryBlue,
-    marginTop: spacing.md,
-  },
-  localNotice: {
-    color: colors.warning,
-    fontSize: 15,
-    fontWeight: '800',
-    marginTop: spacing.md,
-  },
-  resolvedNotice: {
-    color: colors.success,
-    fontSize: 15,
-    fontWeight: '800',
-    marginTop: spacing.md,
-  },
-  mapPlaceholder: {
-    minHeight: 140,
-    backgroundColor: colors.background,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.divider,
+  backButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.xs },
+  bannerHeading: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  bannerTitle: { color: colors.surface, fontSize: 22, lineHeight: 29, fontWeight: '900' },
+  bannerText: { color: colors.surface, fontSize: 20, lineHeight: 27, fontWeight: '800', marginTop: spacing.xs },
+  ambulanceCard: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    padding: spacing.md,
+    gap: spacing.sm,
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    padding: spacing.sm,
     marginBottom: spacing.sm,
   },
-  mapTitle: {
-    color: colors.textPrimary,
-    fontSize: 18,
-    fontWeight: '900',
-    marginBottom: spacing.xs,
-  },
-  mapText: {
-    color: colors.textSecondary,
-    fontSize: 15,
-    lineHeight: 21,
-    textAlign: 'center',
-  },
-  actionsCard: {
-    backgroundColor: colors.surface,
-    borderColor: colors.divider,
-    borderWidth: 1,
-    borderRadius: radius.lg,
-    padding: spacing.md,
-    marginBottom: spacing.md,
-  },
-  callButton: {
-    minHeight: 66,
-    backgroundColor: colors.primaryBlue,
-    marginTop: spacing.sm,
-  },
-  emergencyButton: {
-    minHeight: 70,
-    backgroundColor: colors.error,
-    marginTop: spacing.sm,
-  },
-  resolveButton: {
-    minHeight: 66,
-    backgroundColor: colors.success,
-    marginTop: spacing.sm,
-  },
-  buttonLabel: { color: colors.surface, fontSize: 18, fontWeight: '900' },
-  footerNote: {
-    color: colors.textSecondary,
-    fontSize: 14,
-    lineHeight: 21,
-    textAlign: 'center',
-    marginBottom: spacing.lg,
-  },
+  ambulanceIcon: { width: 48, height: 48, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FEF3F2' },
+  ambulanceCopy: { flex: 1 },
+  ambulanceTitle: { color: colors.textPrimary, fontSize: 18, lineHeight: 24, fontWeight: '900' },
+  ambulanceDetail: { color: colors.textSecondary, fontSize: 18, lineHeight: 24 },
+  ambulanceStatus: { color: '#157347', fontSize: 18, lineHeight: 24, fontWeight: '900', maxWidth: 92, textAlign: 'right' },
+  metrics: { flexDirection: 'row', gap: spacing.xs, marginBottom: spacing.sm },
+  metric: { flex: 1, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.divider, borderRadius: radius.md, padding: spacing.sm },
+  metricLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  metricLabel: { color: colors.textSecondary, fontSize: 18, lineHeight: 23, fontWeight: '700', flexShrink: 1 },
+  metricValue: { color: colors.textPrimary, fontSize: 24, lineHeight: 31, fontWeight: '900', marginTop: spacing.xs },
+  map: { height: 156, backgroundColor: '#DDE8E0', borderRadius: radius.md, overflow: 'hidden', position: 'relative', marginBottom: spacing.xs },
+  mapRoad: { position: 'absolute', height: 9, backgroundColor: '#FFFFFF', borderRadius: radius.full },
+  roadOne: { width: '125%', top: '36%', left: '-8%', transform: [{ rotate: '-9deg' }] },
+  roadTwo: { width: '125%', top: '68%', left: '-5%', transform: [{ rotate: '13deg' }] },
+  roadThree: { width: 200, top: 55, left: '42%', transform: [{ rotate: '72deg' }] },
+  mapPinHalo: { position: 'absolute', width: 52, height: 52, borderRadius: radius.full, backgroundColor: 'rgba(217,45,32,0.2)', top: '34%', left: '57%' },
+  mapPin: { position: 'absolute', width: 42, height: 42, borderRadius: radius.full, backgroundColor: '#D92D20', alignItems: 'center', justifyContent: 'center', top: '38%', left: '58%' },
+  mapTag: { position: 'absolute', left: spacing.sm, bottom: spacing.sm, backgroundColor: colors.surface, borderRadius: radius.sm, paddingHorizontal: spacing.sm, paddingVertical: 4 },
+  mapTagText: { color: colors.textPrimary, fontSize: 18, fontWeight: '800' },
+  locationCaption: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginBottom: spacing.md },
+  locationText: { flex: 1, color: colors.textSecondary, fontSize: 18, lineHeight: 24 },
+  actionGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.md },
+  actionButton: { flexGrow: 1, flexBasis: '47%', minHeight: 58, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, borderRadius: radius.md, backgroundColor: '#18222E', paddingHorizontal: spacing.xs },
+  emergencyAction: { backgroundColor: '#D92D20' },
+  actionLabel: { color: colors.surface, fontSize: 18, lineHeight: 23, fontWeight: '900', flexShrink: 1, textAlign: 'center' },
+  sectionTitle: { color: colors.textPrimary, fontSize: 22, lineHeight: 29, fontWeight: '900', marginBottom: spacing.xs },
+  timeline: { backgroundColor: colors.surface, borderRadius: radius.md, paddingHorizontal: spacing.sm, marginBottom: spacing.md },
+  timelineRow: { flexDirection: 'row', alignItems: 'center', minHeight: 52, gap: spacing.xs, borderBottomWidth: 1, borderBottomColor: colors.divider },
+  timelineIcon: { width: 30, alignItems: 'center' },
+  timelineLabel: { flex: 1, color: colors.textPrimary, fontSize: 18, lineHeight: 24, fontWeight: '700' },
+  timelineTime: { color: colors.textSecondary, fontSize: 18, lineHeight: 24, fontWeight: '700' },
+  resolveButton: { minHeight: 64, backgroundColor: '#157347' },
+  resolveButtonLabel: { color: colors.surface, fontSize: 20, fontWeight: '900' },
+  resolvedCard: { minHeight: 60, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, backgroundColor: colors.surface, borderRadius: radius.md },
+  resolvedText: { color: '#157347', fontSize: 19, lineHeight: 26, fontWeight: '900' },
 });

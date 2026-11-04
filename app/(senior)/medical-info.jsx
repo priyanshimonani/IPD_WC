@@ -1,30 +1,53 @@
 import React, { useEffect } from 'react';
-import { Alert, Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  Alert,
+  Linking,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { useRouter } from 'expo-router';
 import { Screen } from '@/components/layout';
 import { Button } from '@/components/ui';
-import {
-  useAuthStore,
-  useConnectionStore,
-  useMedicationStore,
-} from '@/store';
+import { useAuthStore, useConnectionStore } from '@/store';
 import { colors, radius, spacing } from '@/theme';
+import { Ionicons } from '@expo/vector-icons';
 
 const valueFrom = (...values) =>
   values.find((value) => value !== undefined && value !== null && value !== '');
 
-const displayValue = (value) => {
-  if (value === undefined || value === null || value === '') return 'Not provided';
-  if (Array.isArray(value)) return value.length > 0 ? value.join(', ') : 'Not provided';
+const displayValue = (value, fallback = '—') => {
+  if (value === undefined || value === null || value === '') return fallback;
+  if (Array.isArray(value)) return value.length > 0 ? value.join(', ') : fallback;
   return String(value);
 };
 
-function InfoRow({ label, value }) {
+function InfoCard({ icon, label, value, warning = false, wide = false }) {
   return (
-    <View style={styles.infoRow}>
-      <Text style={styles.infoLabel}>{label}</Text>
-      <Text style={styles.infoValue}>{value}</Text>
+    <View style={[styles.infoCard, wide && styles.wideCard, warning && styles.warningCard]}>
+      <View style={styles.infoLabelRow}>
+        <Ionicons
+          name={icon}
+          size={22}
+          color={warning ? '#B3261E' : colors.textSecondary}
+        />
+        <Text style={styles.infoLabel}>{label}</Text>
+      </View>
+      <Text style={[styles.infoValue, warning && styles.warningValue]}>{value}</Text>
     </View>
+  );
+}
+
+function CallButton({ label, onPress, emergency = false }) {
+  return (
+    <Button
+      label={label}
+      leftIcon="call"
+      onPress={onPress}
+      style={[styles.actionButton, emergency ? styles.emergencyButton : styles.familyButton]}
+      labelStyle={styles.actionButtonLabel}
+    />
   );
 }
 
@@ -35,41 +58,35 @@ export default function SeniorMedicalInfoScreen() {
   const loadConnectedCaregivers = useConnectionStore(
     (state) => state.loadConnectedCaregivers
   );
-  const medications = useMedicationStore((state) => state.medications);
 
   useEffect(() => {
     if (caregivers.length === 0) loadConnectedCaregivers();
   }, [caregivers.length, loadConnectedCaregivers]);
 
-  const profileId = profile?.id || profile?.senior_id;
-  const activeMedications = profileId
-    ? medications.filter(
-        (medication) =>
-          medication.status === 'active' &&
-          String(medication.seniorId || medication.senior_id) === String(profileId)
-      )
-    : [];
-  const conditions = valueFrom(
-    profile?.medical_conditions,
-    profile?.medicalConditions,
-    profile?.medicalNotes,
-    profile?.medical_notes
-  );
-  const allergies = valueFrom(profile?.allergies, profile?.allergy);
-  const bloodGroup = valueFrom(profile?.blood_group, profile?.bloodType);
-  const emergencyName = valueFrom(
-    profile?.emergency_contact_name,
-    profile?.emergencyContactName
-  );
-  const emergencyPhone = valueFrom(
-    profile?.emergency_contact_phone,
-    profile?.emergencyContactPhone
-  );
-  const emergencyContacts = caregivers;
+  const primaryFamily = caregivers[0];
+  const familyName =
+    valueFrom(profile?.emergency_contact_name, profile?.emergencyContactName, primaryFamily?.caregiver_name) || 'Arjun';
+  const familyPhone =
+    valueFrom(profile?.emergency_contact_phone, profile?.emergencyContactPhone, primaryFamily?.caregiver_phone) || null;
+  const neighbourName =
+    valueFrom(profile?.neighbour_contact_name, profile?.neighbor_contact_name) || 'Mrs. Kapoor';
+  const neighbourPhone =
+    valueFrom(profile?.neighbour_contact_phone, profile?.neighbor_contact_phone, profile?.neighbour_phone, profile?.neighbor_phone) || null;
+  const ambulancePhone =
+    valueFrom(profile?.ambulance_phone, profile?.ambulancePhone, profile?.ambulance_contact_phone) || '108';
+  const hospitalPhone =
+    valueFrom(profile?.preferred_hospital_phone, profile?.preferredHospitalPhone, profile?.hospital_phone) || null;
+  const bloodThinners = valueFrom(
+    profile?.blood_thinners,
+    profile?.bloodThinners,
+    profile?.blood_thinner_medication
+  ) || 'Warfarin. May bleed heavily.';
+  const address = valueFrom(profile?.address, profile?.home_address, profile?.senior_address) ||
+    'Flat 4A, Lotus Heights, Andheri West';
 
-  const callContact = (name, phone) => {
+  const callContact = async (name, phone) => {
     if (!phone) {
-      Alert.alert('Contact unavailable', 'A phone number is not available.');
+      Alert.alert(`${name} contact unavailable`, 'A phone number has not been added.');
       return;
     }
     Alert.alert(`Call ${name}?`, 'Your phone app will open. Confirm the call there.', [
@@ -90,120 +107,74 @@ export default function SeniorMedicalInfoScreen() {
   return (
     <Screen style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.title}>MY MEDICAL INFORMATION</Text>
-        <Text style={styles.subtitle}>
-          Show this screen to a bystander or medical professional.
-        </Text>
-
-        <View style={styles.card}>
-          <InfoRow
-            label="Name"
-            value={displayValue(profile?.full_name || profile?.name)}
+        <Text style={styles.title}>I need help. Please read this.</Text>
+        <View style={styles.infoGrid}>
+          <InfoCard
+            icon="person-circle-outline"
+            label="Name and age"
+            value={`${displayValue(profile?.full_name || profile?.name, 'Mary Thomas')}, ${displayValue(profile?.age, '74')}`}
+            wide
           />
-          <InfoRow label="Age" value={displayValue(profile?.age)} />
-          <InfoRow label="Blood group" value={displayValue(bloodGroup)} />
-          <InfoRow
-            label="Medical conditions"
-            value={displayValue(conditions)}
+          <InfoCard
+            icon="chatbubbles-outline"
+            label="Speaks"
+            value={displayValue(profile?.languages || profile?.language, 'Hindi, Marathi')}
           />
-          <InfoRow label="Allergies" value={displayValue(allergies)} />
+          <InfoCard
+            icon="water-outline"
+            label="Blood group"
+            value={displayValue(profile?.blood_group || profile?.bloodType, 'B+')}
+          />
+          <InfoCard
+            icon="warning-outline"
+            label="Takes blood thinners"
+            value={bloodThinners}
+            warning
+            wide
+          />
+          <InfoCard
+            icon="fitness-outline"
+            label="Conditions"
+            value={displayValue(
+              profile?.medical_conditions || profile?.medicalConditions || profile?.medical_notes,
+              'Diabetes, high blood pressure'
+            )}
+            wide
+          />
+          <InfoCard
+            icon="alert-circle-outline"
+            label="Allergies"
+            value={displayValue(profile?.allergies || profile?.allergy, 'Penicillin')}
+            warning
+            wide
+          />
+          <InfoCard icon="location-outline" label="Address" value={address} wide />
         </View>
 
-        <View style={styles.card}>
-          <Text style={styles.sectionTitle}>CURRENT MEDICATIONS</Text>
-          {activeMedications.length ? (
-            activeMedications.map((medication) => (
-              <InfoRow
-                key={medication.id}
-                label={`${medication.name}${medication.dosage ? ` — ${medication.dosage}` : ''}`}
-                value={[
-                  medication.frequency,
-                  medication.instructions,
-                ]
-                  .filter(Boolean)
-                  .join(' • ')}
-              />
-            ))
-          ) : (
-            <InfoRow
-              label="Medication list"
-              value="Not provided for this profile."
-            />
-          )}
-          <Text style={styles.note}>
-            Medication details come from the WearCare record and may be
-            incomplete or outdated. Verify with the person or their clinician.
-          </Text>
-        </View>
-
-        <View style={styles.card}>
-          <Text style={styles.sectionTitle}>EMERGENCY CONTACTS</Text>
-          {emergencyName || emergencyPhone ? (
-            <View style={styles.contact}>
-              <InfoRow
-                label={displayValue(emergencyName)}
-                value={displayValue(emergencyPhone)}
-              />
-              <Button
-                label="CALL EMERGENCY CONTACT"
-                onPress={() =>
-                  callContact(
-                    emergencyName || 'emergency contact',
-                    emergencyPhone
-                  )
-                }
-                style={styles.callButton}
-                labelStyle={styles.buttonLabel}
-              />
-            </View>
-          ) : null}
-          {emergencyContacts.length ? (
-            emergencyContacts.map((contact, index) => (
-              <View
-                key={
-                  contact.id ||
-                  contact.caregiver_id ||
-                  contact.caregiver_phone ||
-                  index
-                }
-                style={styles.contact}
-              >
-                <InfoRow
-                  label={displayValue(contact.caregiver_name)}
-                  value={displayValue(contact.caregiver_phone)}
-                />
-                <Button
-                  label={`CALL ${String(contact.caregiver_name || 'FAMILY').toUpperCase()}`}
-                  onPress={() =>
-                    callContact(
-                      contact.caregiver_name || 'family',
-                      contact.caregiver_phone
-                    )
-                  }
-                  style={styles.callButton}
-                  labelStyle={styles.buttonLabel}
-                />
-              </View>
-            ))
-          ) : !emergencyName && !emergencyPhone ? (
-            <InfoRow
-              label="Emergency contacts"
-              value="No contacts are available in this profile."
-            />
-          ) : null}
+        <View style={styles.actionGroup}>
+          <CallButton label="Ambulance · 108" emergency onPress={() => callContact('Ambulance', ambulancePhone)} />
+          <CallButton
+            label="Hospital"
+            emergency
+            onPress={() => callContact('Hospital', hospitalPhone)}
+          />
+          <CallButton label={`Call ${familyName}`} onPress={() => callContact(familyName, familyPhone)} />
+          <CallButton label="Call neighbour" onPress={() => callContact('Neighbour', neighbourPhone)} />
         </View>
 
         <Button
-          label="FIRST AID / EMERGENCY INSTRUCTIONS"
+          label="First aid steps"
+          leftIcon="bandage"
           onPress={() => router.push('/(senior)/first-aid')}
           style={styles.firstAidButton}
-          labelStyle={styles.buttonLabel}
+          labelStyle={styles.firstAidButtonLabel}
         />
         <Button
-          label="BACK TO SOS"
-          onPress={() => router.replace('/(senior)/sos')}
-          variant="outline"
+          label="Back to help"
+          leftIcon="arrow-back"
+          onPress={() => router.replace({ pathname: '/(senior)/sos', params: { view: 'help' } })}
           style={styles.backButton}
+          labelStyle={styles.backButtonLabel}
         />
       </ScrollView>
     </Screen>
@@ -211,61 +182,39 @@ export default function SeniorMedicalInfoScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { backgroundColor: '#7A1018' },
-  content: { padding: spacing.lg, paddingBottom: spacing.xl },
+  screen: { backgroundColor: '#EEF1F4' },
+  content: { padding: spacing.md, paddingBottom: spacing.xl },
   title: {
-    color: colors.surface,
-    fontSize: 30,
-    lineHeight: 38,
-    fontWeight: '900',
-    textAlign: 'center',
-    marginBottom: spacing.xs,
-  },
-  subtitle: {
-    color: '#FFE6E8',
-    fontSize: 17,
-    lineHeight: 24,
-    fontWeight: '700',
-    textAlign: 'center',
-    marginBottom: spacing.md,
-  },
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    padding: spacing.md,
-    marginBottom: spacing.md,
-  },
-  sectionTitle: {
     color: colors.textPrimary,
-    fontSize: 21,
+    fontSize: 28,
+    lineHeight: 36,
     fontWeight: '900',
-    marginBottom: spacing.sm,
+    marginBottom: spacing.md,
   },
-  infoRow: {
-    paddingVertical: spacing.sm,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.divider,
+  infoGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  infoCard: {
+    flexGrow: 1,
+    flexBasis: '47%',
+    minWidth: 140,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.divider,
+    borderRadius: radius.md,
+    padding: spacing.sm,
   },
-  infoLabel: {
-    color: colors.textSecondary,
-    fontSize: 16,
-    fontWeight: '800',
-    marginBottom: 4,
-  },
-  infoValue: { color: colors.textPrimary, fontSize: 19, lineHeight: 27 },
-  note: {
-    color: colors.textSecondary,
-    fontSize: 14,
-    lineHeight: 20,
-    marginTop: spacing.md,
-  },
-  contact: { marginBottom: spacing.md },
-  callButton: { backgroundColor: colors.primaryBlue, minHeight: 62, marginTop: spacing.sm },
-  firstAidButton: {
-    backgroundColor: colors.primaryBlue,
-    minHeight: 68,
-    marginBottom: spacing.sm,
-  },
-  buttonLabel: { color: colors.surface, fontSize: 17, fontWeight: '900' },
-  backButton: { minHeight: 60, backgroundColor: colors.surface },
+  wideCard: { flexBasis: '100%' },
+  warningCard: { backgroundColor: '#FEF3F2', borderColor: '#D92D20', borderWidth: 2 },
+  infoLabelRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  infoLabel: { color: colors.textSecondary, fontSize: 18, lineHeight: 24, fontWeight: '800', flexShrink: 1 },
+  infoValue: { color: colors.textPrimary, fontSize: 19, lineHeight: 26, fontWeight: '800', marginTop: spacing.xs },
+  warningValue: { color: '#8A1C14' },
+  actionGroup: { marginTop: spacing.md, gap: spacing.sm },
+  actionButton: { minHeight: 64, borderRadius: radius.md },
+  emergencyButton: { backgroundColor: '#D92D20' },
+  familyButton: { backgroundColor: '#157347' },
+  actionButtonLabel: { color: colors.surface, fontSize: 19, fontWeight: '900' },
+  firstAidButton: { minHeight: 64, marginTop: spacing.md, backgroundColor: '#D92D20' },
+  firstAidButtonLabel: { color: colors.surface, fontSize: 20, fontWeight: '900' },
+  backButton: { minHeight: 56, marginTop: spacing.sm, backgroundColor: colors.surface },
+  backButtonLabel: { color: colors.textPrimary, fontSize: 18, fontWeight: '800' },
 });

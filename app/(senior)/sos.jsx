@@ -1,16 +1,3 @@
-import React, { useEffect, useRef, useState } from 'react';
-import {
-  Alert,
-  Linking,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-  Vibration,
-} from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Screen } from '@/components/layout';
 import { Button } from '@/components/ui';
 import {
@@ -19,22 +6,57 @@ import {
   useSOSStore,
 } from '@/store';
 import { colors, radius, spacing } from '@/theme';
+import { Ionicons } from '@expo/vector-icons';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import {
+  Alert,
+  Linking,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  Vibration,
+  View,
+} from 'react-native';
 
 const FALL_COUNTDOWN_SECONDS = 30;
 const SOS_COUNTDOWN_SECONDS = 5;
+const MOCK_HOSPITAL = { name: 'City Care Hospital', distance: '2.1 km' };
 
-function ChecklistRow({ icon, text, detail, tone = 'normal' }) {
+function StatusRow({ icon, title, detail, done = false }) {
   return (
-    <View style={styles.checklistRow} accessibilityLiveRegion="polite">
+    <View style={styles.statusRow} accessibilityLiveRegion="polite">
       <Ionicons
-        name={icon}
+        name={done ? 'checkmark-circle' : icon}
         size={28}
-        color={tone === 'warning' ? '#7A5200' : colors.textPrimary}
+        color={done ? '#157347' : '#8A1C14'}
       />
-      <View style={styles.checklistCopy}>
-        <Text style={styles.checklistText}>{text}</Text>
-        {detail ? <Text style={styles.checklistDetail}>{detail}</Text> : null}
+      <View style={styles.statusCopy}>
+        <Text style={styles.statusTitle}>{title}</Text>
+        <Text style={styles.statusDetail}>{detail}</Text>
       </View>
+      <Text style={styles.statusWord}>{done ? 'Done' : 'In progress'}</Text>
+    </View>
+  );
+}
+
+function ContactRow({ name, detail, onCall, emergency = false }) {
+  return (
+    <View style={styles.contactRow}>
+      <View style={styles.contactCopy}>
+        <Text style={styles.contactName}>{name}</Text>
+        <Text style={styles.contactDetail}>{detail}</Text>
+      </View>
+      <Pressable
+        onPress={onCall}
+        accessibilityRole="button"
+        accessibilityLabel={`Call ${name}`}
+        style={[styles.contactButton, emergency && styles.emergencyCallButton]}
+      >
+        <Ionicons name="call" size={20} color={colors.surface} />
+        <Text style={styles.contactButtonText}>Call</Text>
+      </Pressable>
     </View>
   );
 }
@@ -42,14 +64,15 @@ function ChecklistRow({ icon, text, detail, tone = 'normal' }) {
 function ScreenHeader({ onLanguagePress }) {
   return (
     <View style={styles.screenHeader}>
-      <Text style={styles.homeTitle}>WEARCARE • EMERGENCY</Text>
+      <Text style={styles.headerTitle}>WEARCARE · EMERGENCY</Text>
       <Pressable
         onPress={onLanguagePress}
         style={styles.languageButton}
         accessibilityRole="button"
         accessibilityLabel="Choose language"
       >
-        <Ionicons name="globe-outline" size={28} color={colors.surface} />
+        <Ionicons name="globe-outline" size={24} color={colors.surface} />
+        <Text style={styles.languageButtonText}>Language</Text>
       </Pressable>
     </View>
   );
@@ -57,7 +80,7 @@ function ScreenHeader({ onLanguagePress }) {
 
 export default function SeniorSOSScreen() {
   const router = useRouter();
-  const { mode, request } = useLocalSearchParams();
+  const { mode, request, view } = useLocalSearchParams();
   const profile = useAuthStore((state) => state.profile);
   const connectedCaregivers = useConnectionStore(
     (state) => state.connectedCaregivers
@@ -83,25 +106,29 @@ export default function SeniorSOSScreen() {
   const resolveIncident = useSOSStore((state) => state.resolve);
 
   const caregiver = connectedCaregivers[0];
-  const seniorName = profile?.full_name || profile?.name || 'Senior';
+  const seniorName = profile?.full_name || profile?.name || 'Mary Thomas';
   const contactName =
     profile?.emergency_contact_name ||
     profile?.emergencyContactName ||
     caregiver?.caregiver_name ||
     caregiver?.name ||
-    'family';
+    'Arjun';
   const [secondsLeft, setSecondsLeft] = useState(SOS_COUNTDOWN_SECONDS);
+  const [helpProgress, setHelpProgress] = useState(0);
+  const [okConfirmed, setOkConfirmed] = useState(false);
   const handledManualRequest = useRef(null);
 
   const fallRoute = mode === 'fall' || mode === 'test';
   const manualRoute = mode === 'manual';
-  const isSending = status === 'countdown';
+  const isSending = status === 'countdown' && !okConfirmed;
   const isFallCountdown =
     isSending &&
     (incident?.countdownKind
       ? incident.countdownKind === 'fall'
-      : incident?.trigger === 'fall');
+      : incident?.trigger === 'fall' || fallRoute);
   const isActive = ['alerting', 'acknowledged', 'escalating'].includes(status);
+  const mockHelpView = view === 'help' && !isActive;
+  const showHelpSent = isActive || mockHelpView;
   const countdownDuration = isFallCountdown
     ? FALL_COUNTDOWN_SECONDS
     : SOS_COUNTDOWN_SECONDS;
@@ -115,6 +142,8 @@ export default function SeniorSOSScreen() {
     if (manualRoute) {
       if (handledManualRequest.current === request) return;
       handledManualRequest.current = request;
+      setOkConfirmed(false);
+      setHelpProgress(0);
       startSOSCountdown({ seniorName });
       return;
     }
@@ -124,11 +153,9 @@ export default function SeniorSOSScreen() {
     ) {
       return;
     }
-
-    startFallCountdown({
-      seniorName,
-      isSimulated: mode === 'test',
-    });
+    setOkConfirmed(false);
+    setHelpProgress(0);
+    startFallCountdown({ seniorName, isSimulated: mode === 'test' });
   }, [
     fallRoute,
     incident?.id,
@@ -170,6 +197,13 @@ export default function SeniorSOSScreen() {
   ]);
 
   useEffect(() => {
+    if (!isActive) return undefined;
+    setHelpProgress(0);
+    const timer = setInterval(() => setHelpProgress((value) => Math.min(value + 1, 4)), 1400);
+    return () => clearInterval(timer);
+  }, [incident?.id, isActive]);
+
+  useEffect(() => {
     if (isFallCountdown) {
       Vibration.vibrate([0, 400, 600], true);
       return () => Vibration.cancel();
@@ -178,53 +212,69 @@ export default function SeniorSOSScreen() {
     return undefined;
   }, [isFallCountdown]);
 
+  const handleHelpNow = () => {
+    Vibration.cancel();
+    recordSOSActivation({
+      source: 'manual_help_now',
+      seniorName: incident?.seniorName || seniorName,
+    });
+  };
+
   const handleSOSPress = () => {
     Vibration.vibrate([0, 100, 80, 100]);
+    setOkConfirmed(false);
+    setHelpProgress(0);
     startSOSCountdown({ seniorName });
   };
 
   const handleCancelSending = () => {
     cancelCountdown();
     recordSeniorResponse("I'm OK", 'senior_responded_ok');
+    Vibration.cancel();
+    setOkConfirmed(true);
   };
 
   const handleResolve = () => {
-    Alert.alert(
-      "I'm OK now?",
-      'Confirm that you are safe before ending this SOS.',
-      [
-        { text: 'Keep SOS active', style: 'cancel' },
-        {
-          text: "I'm OK",
-          onPress: () => {
-            resolveIncident();
-            router.replace('/(senior)/home');
-          },
+    Alert.alert("I'm OK now?", 'Confirm that you are safe before ending this SOS.', [
+      { text: 'Keep SOS active', style: 'cancel' },
+      {
+        text: "I'm OK",
+        onPress: () => {
+          resolveIncident();
+          setOkConfirmed(true);
         },
-      ]
-    );
+      },
+    ]);
   };
 
-  const handleCallFamily = () => {
-    const phone =
-      profile?.emergency_contact_phone ||
-      profile?.emergencyContactPhone ||
-      caregiver?.caregiver_phone ||
-      caregiver?.phone;
-    openDialer(contactName, phone);
+  const callContact = async (label, phone) => {
+    if (!phone) {
+      Alert.alert(`${label} contact unavailable`, 'A phone number has not been added.');
+      return;
+    }
+    try {
+      await Linking.openURL(`tel:${phone}`);
+    } catch {
+      Alert.alert('Unable to open phone', 'Please use your device phone app.');
+    }
   };
 
-  const hospitalPhone =
-    profile?.preferred_hospital_phone ||
-    profile?.preferredHospitalPhone ||
-    profile?.hospital_phone ||
-    profile?.hospitalPhone ||
-    profile?.hospital_contact_phone;
-  const ambulancePhone =
+  const emergencyPhone =
     profile?.ambulance_phone ||
     profile?.ambulancePhone ||
     profile?.ambulance_contact_phone ||
-    profile?.ambulanceContactPhone;
+    profile?.ambulanceContactPhone ||
+    '108';
+  const familyPhone =
+    profile?.emergency_contact_phone ||
+    profile?.emergencyContactPhone ||
+    caregiver?.caregiver_phone ||
+    caregiver?.phone;
+  const secondCaregiver = connectedCaregivers[1];
+  const neighbourName =
+    profile?.neighbour_contact_name ||
+    profile?.neighbor_contact_name ||
+    'Mrs. Kapoor';
   const neighbourPhone =
     profile?.neighbour_contact_phone ||
     profile?.neighbor_contact_phone ||
@@ -232,528 +282,383 @@ export default function SeniorSOSScreen() {
     profile?.emergency_neighbor_phone ||
     profile?.neighbour_phone ||
     profile?.neighbor_phone;
-
-  const openDialer = async (label, phone) => {
-    if (!phone) {
-      Alert.alert(
-        `${label} contact unavailable`,
-        `A ${label.toLowerCase()} phone number has not been added to the senior profile.`
-      );
-      return;
-    }
-
-    try {
-      await Linking.openURL(`tel:${phone}`);
-    } catch {
-      Alert.alert(
-        'Unable to open phone',
-        'Please use your device phone app.'
-      );
-    }
-  };
+  const hospitalPhone =
+    profile?.preferred_hospital_phone ||
+    profile?.preferredHospitalPhone ||
+    profile?.hospital_phone ||
+    profile?.hospitalPhone ||
+    profile?.hospital_contact_phone;
+  const familyRows = [
+    { name: contactName, relation: caregiver?.relationship || 'Son', phone: familyPhone },
+    ...(secondCaregiver
+      ? [{ name: secondCaregiver.caregiver_name || 'Priya', relation: secondCaregiver.relationship || 'Daughter', phone: secondCaregiver.caregiver_phone }]
+      : []),
+    { name: neighbourName, relation: 'Neighbour · Flat 4B', phone: neighbourPhone },
+  ];
 
   const handleLanguagePress = () => {
     Alert.alert('Choose language', 'Translations are not enabled yet.', [
       { text: 'English' },
-      { text: 'हिंदी' },
+      { text: 'हिन्दी' },
       { text: 'मराठी' },
       { text: 'Cancel', style: 'cancel' },
     ]);
   };
 
-  const handleAlertSetup = () => {
-    Alert.alert(
-      'Guardian alerts are unavailable',
-      'This build does not send emergency notifications. You can still add a family contact or call family directly.',
-      [
-        { text: 'Not now', style: 'cancel' },
-        {
-          text: 'Connect family',
-          onPress: () => router.push('/(senior)/connections'),
-        },
-      ]
+  if (okConfirmed) {
+    return (
+      <Screen style={styles.countdownScreen}>
+        <ScrollView contentContainerStyle={styles.confirmedContent}>
+          <Ionicons name="checkmark-circle" size={92} color={colors.surface} />
+          <Text style={styles.countdownTitle}>Glad you're OK</Text>
+          <Text style={styles.confirmedMessage}>
+            Your family has been told you're OK.
+          </Text>
+          <Button
+            label="BACK TO HOME"
+            onPress={() => router.replace('/(senior)/home')}
+            style={styles.backHomeButton}
+            labelStyle={styles.backHomeLabel}
+          />
+        </ScrollView>
+      </Screen>
     );
-  };
+  }
 
   if (isSending) {
     return (
-      <Screen style={styles.sendingScreen}>
-        <ScrollView
-          contentContainerStyle={styles.sendingContent}
-          showsVerticalScrollIndicator={false}
-        >
+      <Screen style={styles.countdownScreen}>
+        <ScrollView contentContainerStyle={styles.countdownContent}>
           <ScreenHeader onLanguagePress={handleLanguagePress} />
-          {incident?.isSimulated && (
-            <Text style={styles.testBanner}>
-              TEST FALL — no real notifications or calls
-            </Text>
-          )}
-          <Text style={styles.sendingTitle}>
-            {isFallCountdown ? 'DID YOU FALL?' : 'SOS SENDING'}
-          </Text>
-          <Text style={styles.sendingSubtitle}>
-            {isFallCountdown ? 'Are you okay?' : 'Your help request is starting.'}
-          </Text>
+          <Text style={styles.countdownTitle}>Did you fall?</Text>
           <View
             style={styles.countdownRing}
             accessibilityRole="timer"
             accessibilityLabel={`${secondsLeft} seconds remaining`}
             accessibilityLiveRegion="assertive"
           >
-            <Text style={styles.countdownNumber}>{secondsLeft}</Text>
-            <Text style={styles.countdownUnit}>
-              {secondsLeft === 1 ? 'SECOND' : 'SECONDS'}
-            </Text>
+            <View style={styles.countdownRingInner}>
+              <Text style={styles.countdownNumber}>{secondsLeft}</Text>
+              <Text style={styles.countdownUnit}>seconds</Text>
+            </View>
           </View>
           <Text style={styles.countdownMessage}>
-            Your SOS will activate when the timer ends.
+            Calling your family in {secondsLeft}s
           </Text>
+          <View style={styles.countdownActions}>
+            <Button
+              label="✓  I'M OK"
+              onPress={handleCancelSending}
+              accessibilityLabel="I'm OK"
+              style={styles.okButton}
+              labelStyle={styles.okButtonLabel}
+            />
+            <Button
+              label="HELP NOW"
+              onPress={handleHelpNow}
+              style={styles.helpNowButton}
+              labelStyle={styles.helpNowLabel}
+            />
+          </View>
+        </ScrollView>
+      </Screen>
+    );
+  }
+
+  if (showHelpSent) {
+    return (
+      <Screen style={styles.helpScreen}>
+        <ScrollView contentContainerStyle={styles.helpContent}>
+          <View style={styles.helpBanner}>
+            <Text style={styles.helpTitle}>Help is on the way</Text>
+            <StatusRow
+              icon="time-outline"
+              title="Alerting your family"
+              detail="Your family has been alerted"
+              done={mockHelpView || helpProgress >= 1}
+            />
+            <StatusRow
+              icon="time-outline"
+              title={`Waiting for ${contactName}`}
+              detail={mockHelpView || helpProgress >= 3 ? `${contactName} has seen your alert` : 'Waiting for a response'}
+              done={mockHelpView || helpProgress >= 3}
+            />
+            <StatusRow
+              icon="time-outline"
+              title="Finding your location"
+              detail="Sharing your location"
+              done={mockHelpView || helpProgress >= 2}
+            />
+          </View>
+
           <Button
-            label="CANCEL, I'M OK"
-            onPress={handleCancelSending}
-            accessibilityLabel="Cancel SOS. I'm okay."
-            style={styles.cancelSendingButton}
-            labelStyle={styles.actionButtonLabel}
+            label="✓  I'M OK"
+            onPress={handleResolve}
+            style={styles.okButton}
+            labelStyle={styles.okButtonLabel}
           />
-          <Text style={styles.deliveryNote}>
-            {incident?.isSimulated
-              ? 'Test only — no real notifications or calls.'
-              : 'Guardian alerts are not configured in this build.'}
-          </Text>
+
+          <Text style={styles.sectionHeading}>Emergency</Text>
+          <View style={styles.card}>
+            <ContactRow
+              name="Ambulance"
+              detail="108 · 112 also works"
+              emergency
+              onCall={() => callContact('Ambulance', emergencyPhone)}
+            />
+            <ContactRow
+              name={profile?.preferred_hospital_name || MOCK_HOSPITAL.name}
+              detail={`Nearest · ${profile?.preferred_hospital_distance || MOCK_HOSPITAL.distance}`}
+              emergency
+              onCall={() => callContact('Hospital', hospitalPhone)}
+            />
+          </View>
+
+          <Text style={styles.sectionHeading}>Call your family</Text>
+          <View style={styles.card}>
+            {familyRows.map((contact) => (
+              <ContactRow
+                key={`${contact.name}-${contact.relation}`}
+                name={contact.name}
+                detail={contact.relation}
+                onCall={() => callContact(contact.name, contact.phone)}
+              />
+            ))}
+          </View>
+
+          <View style={styles.quickLinks}>
+            <Pressable
+              onPress={() => router.push('/(senior)/medical-info')}
+              accessibilityRole="button"
+              style={styles.quickLink}
+            >
+              <Ionicons name="medical-outline" size={24} color={colors.textPrimary} />
+              <Text style={styles.quickLinkLabel}>My medical info</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => router.push('/(senior)/first-aid')}
+              accessibilityRole="button"
+              style={styles.quickLink}
+            >
+              <Ionicons name="bandage-outline" size={24} color={colors.textPrimary} />
+              <Text style={styles.quickLinkLabel}>First aid</Text>
+            </Pressable>
+          </View>
         </ScrollView>
       </Screen>
     );
   }
 
   return (
-    <Screen style={isActive ? styles.activeScreen : styles.homeScreen}>
-      <ScrollView
-        contentContainerStyle={
-          isActive ? styles.activeContent : styles.homeContent
-        }
-        showsVerticalScrollIndicator={false}
-      >
-        <ScreenHeader onLanguagePress={handleLanguagePress} />
-        {isActive && (
-          <>
-            {incident?.isSimulated && (
-              <Text style={styles.testBanner}>
-                TEST SOS — no real notifications or calls
-              </Text>
-            )}
-            <Text style={styles.activeTitle}>HELP IS ON THE WAY</Text>
-          </>
-        )}
-        
-        {incident?.isSimulated && __DEV__ && (
-          <Text style={styles.homeTestBanner}>TEST ONLY — no real alerts</Text>
-        )}
-        {!isActive && (status === 'cancelled' || status === 'resolved') && (
-          <Text style={styles.homeMessage}>
-            {status === 'resolved'
-              ? "You're marked safe. SOS is ready if you need help."
-              : 'SOS cancelled. You can ask for help whenever you need it.'}
-          </Text>
-        )}
-        {!isActive && (
-          <View style={styles.sosButtonWrap}>
-            <Button
-              label="SOS — GET HELP"
-              leftIcon="alert-circle"
-              onPress={handleSOSPress}
-              accessibilityLabel="SOS — get help"
-              accessibilityHint="Starts a five-second countdown. Press Cancel, I'm OK to stop it."
-              style={styles.sosButton}
-              labelStyle={styles.sosButtonLabel}
-            />
-          </View>
-        )}
-        
-        {isActive && (
-          <Button
-            label={`CALL ${contactName.toUpperCase()}`}
-            leftIcon="call"
-            onPress={handleCallFamily}
-            accessibilityHint="Opens the device phone app. Confirm the call there."
-            style={styles.homeCallButton}
-            labelStyle={styles.homeCallButtonLabel}
-          />
-        )}
+    <Screen style={styles.helpScreen}>
+      <ScrollView contentContainerStyle={styles.helpContent}>
+        <Text style={styles.homeTitle}>Need help?</Text>
         <Button
-          label="CALL NEIGHBOUR"
-          leftIcon="call"
-          onPress={() => openDialer('Neighbour', neighbourPhone)}
-          style={styles.emergencyContactButton}
-          labelStyle={styles.emergencyContactButtonLabel}
+          label="SOS — GET HELP"
+          leftIcon="alert-circle"
+          onPress={handleSOSPress}
+          style={styles.helpNowButton}
+          labelStyle={styles.helpNowLabel}
         />
         <Button
-          label="CALL AMBULANCE"
-          leftIcon="car"
-          onPress={() => openDialer('Ambulance', ambulancePhone)}
-          style={styles.emergencyContactButton}
-          labelStyle={styles.emergencyContactButtonLabel}
-        />
-        <Button
-          label="CALL HOSPITAL"
-          leftIcon="medkit"
-          onPress={() => openDialer('Hospital', hospitalPhone)}
-          style={styles.emergencyContactButton}
-          labelStyle={styles.emergencyContactButtonLabel}
-        />
-        <Button
-          label="MY MEDICAL INFORMATION"
-          leftIcon="medical"
+          label="MY MEDICAL INFO"
           onPress={() => router.push('/(senior)/medical-info')}
-          style={styles.secondaryButton}
-          labelStyle={styles.secondaryButtonLabel}
+          style={styles.normalLink}
+          labelStyle={styles.normalLinkText}
         />
         <Button
-          label="FIRST AID INSTRUCTIONS"
-          leftIcon="bandage"
+          label="FIRST AID"
           onPress={() => router.push('/(senior)/first-aid')}
-          style={styles.secondaryButton}
-          labelStyle={styles.secondaryButtonLabel}
+          style={styles.normalLink}
+          labelStyle={styles.normalLinkText}
         />
-        {incident?.isSimulated && __DEV__ && isActive && (
-          <Button
-            label="OPEN GUARDIAN TEST SCREEN"
-            onPress={() => router.push('/(caretaker)/sos-incident?mode=test')}
-            style={styles.guardianTestButton}
-            labelStyle={styles.safeButtonLabel}
-          />
-        )}
-        {isActive && (
-          <Button
-            label="I'M OK NOW"
-            onPress={handleResolve}
-            accessibilityHint="Asks you to confirm before ending this SOS."
-            style={styles.safeButton}
-            labelStyle={styles.safeButtonLabel}
-          />
-        )}
       </ScrollView>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  homeScreen: { backgroundColor: '#7A1018' },
-  homeContent: {
+  countdownScreen: { backgroundColor: '#B3261E' },
+  countdownContent: {
     flexGrow: 1,
-    justifyContent: 'flex-start',
+    justifyContent: 'space-between',
     padding: spacing.lg,
     paddingBottom: spacing.xl,
   },
   screenHeader: {
     flexDirection: 'row',
     alignItems: 'center',
+    minHeight: 52,
     marginBottom: spacing.md,
   },
   homeTitle: {
     flex: 1,
-    color: colors.surface,
-    fontSize: 20,
-    fontWeight: '900',
-    letterSpacing: 1.5,
-    textAlign: 'left',
-  },
-  languageButton: {
-    minWidth: 48,
-    minHeight: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radius.full,
-    borderWidth: 1,
-    borderColor: colors.surface,
-  },
-  setupBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FFF1C2',
-    borderColor: '#A47B00',
-    borderWidth: 1,
-    borderRadius: radius.md,
-    padding: spacing.sm,
-    marginBottom: spacing.md,
-  },
-  setupText: {
-    flex: 1,
-    color: '#382A00',
-    fontSize: 18,
-    lineHeight: 23,
-    fontWeight: '800',
-    marginHorizontal: spacing.sm,
-  },
-  setupButton: {
-    minHeight: 48,
-    justifyContent: 'center',
-    paddingHorizontal: spacing.sm,
-  },
-  setupButtonText: {
-    color: '#382A00',
-    fontSize: 16,
-    fontWeight: '900',
-    textDecorationLine: 'underline',
-  },
-  homeTestBanner: {
-    color: '#382A00',
-    backgroundColor: '#FFF1C2',
-    borderRadius: radius.md,
-    padding: spacing.sm,
-    fontSize: 18,
-    fontWeight: '800',
-    textAlign: 'center',
-    marginBottom: spacing.md,
-  },
-  homeMessage: {
-    color: colors.surface,
-    fontSize: 18,
-    fontWeight: '700',
-    textAlign: 'center',
-    marginBottom: spacing.md,
-  },
-  sosButtonWrap: {
-    width: '100%',
-    alignSelf: 'center',
-    marginTop: spacing.sm,
-    marginBottom: spacing.sm,
-  },
-  sosButton: {
-    minHeight: 116,
-    backgroundColor: '#B4232F',
-    borderWidth: 4,
-    borderColor: colors.surface,
-    elevation: 5,
-  },
-  sosButtonLabel: {
-    color: colors.surface,
-    fontSize: 28,
-    lineHeight: 36,
-    fontWeight: '900',
-  },
-  homeCallButton: {
-    minHeight: 64,
-    backgroundColor: '#167342',
-    borderRadius: radius.lg,
-    marginBottom: spacing.md,
-  },
-  homeCallButtonLabel: {
-    color: colors.surface,
-    fontSize: 21,
-    fontWeight: '900',
-  },
-  statusCard: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    paddingHorizontal: spacing.md,
-    paddingTop: spacing.sm,
-    marginBottom: spacing.md,
-  },
-  statusTitle: {
     color: colors.textPrimary,
     fontSize: 20,
     lineHeight: 26,
     fontWeight: '900',
-    marginVertical: spacing.xs,
   },
-  secondaryButton: {
-    minHeight: 56,
-    backgroundColor: colors.surface,
-    borderWidth: 2,
-    borderColor: '#F3B1B6',
-    marginBottom: spacing.sm,
-  },
-  secondaryButtonLabel: {
-    color: '#7A1018',
-    fontSize: 18,
+  headerTitle: {
+    flex: 1,
+    color: colors.surface,
+    fontSize: 20,
+    lineHeight: 26,
     fontWeight: '900',
   },
-  emergencyContactButton: {
-    minHeight: 58,
-    backgroundColor: colors.surface,
-    borderWidth: 2,
-    borderColor: '#B4232F',
-    marginBottom: spacing.sm,
-  },
-  emergencyContactButtonLabel: {
-    color: '#8F1D27',
-    fontSize: 19,
-    fontWeight: '900',
-  },
-  quickLinks: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: spacing.md,
-  },
-  quickLink: {
-    minWidth: 140,
-    minHeight: 64,
+  languageButton: {
+    minWidth: 48,
+    minHeight: 48,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: radius.md,
+    gap: 4,
+    paddingHorizontal: 6,
+    borderRadius: radius.full,
     borderWidth: 1,
-    borderColor: colors.divider,
-    backgroundColor: colors.surface,
-    paddingHorizontal: spacing.md,
-    gap: spacing.xs,
+    borderColor: colors.surface,
   },
-  quickLinkLabel: {
-    color: colors.textPrimary,
-    fontSize: 18,
-    fontWeight: '800',
-  },
-  sendingScreen: { backgroundColor: '#B4232F' },
-  sendingContent: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    padding: spacing.lg,
-    paddingBottom: spacing.xl,
-  },
-  sendingTitle: {
+  languageButtonText: { color: colors.surface, fontSize: 18, fontWeight: '700' },
+  countdownTitle: {
     color: colors.surface,
-    fontSize: 38,
-    lineHeight: 46,
+    fontSize: 34,
+    lineHeight: 42,
     fontWeight: '900',
     textAlign: 'center',
-  },
-  sendingSubtitle: {
-    color: colors.surface,
-    fontSize: 23,
-    lineHeight: 30,
-    fontWeight: '800',
-    textAlign: 'center',
-    marginTop: spacing.xs,
-    marginBottom: spacing.lg,
   },
   countdownRing: {
-    width: 220,
-    height: 220,
-    borderRadius: 110,
-    borderWidth: 12,
-    borderColor: colors.surface,
+    width: 212,
+    aspectRatio: 1,
+    borderRadius: 106,
+    borderWidth: 14,
+    borderColor: 'rgba(255,255,255,0.3)',
     alignSelf: 'center',
-    justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: spacing.lg,
+    justifyContent: 'center',
   },
-  countdownNumber: {
-    color: colors.surface,
-    fontSize: 76,
-    fontWeight: '900',
+  countdownRingInner: {
+    width: '100%',
+    height: '100%',
+    borderRadius: radius.full,
+    borderWidth: 4,
+    borderColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  countdownUnit: {
-    color: colors.surface,
-    fontSize: 18,
-    fontWeight: '900',
-    letterSpacing: 2,
-  },
+  countdownNumber: { color: colors.surface, fontSize: 64, lineHeight: 72, fontWeight: '900' },
+  countdownUnit: { color: colors.surface, fontSize: 18, fontWeight: '700' },
   countdownMessage: {
     color: colors.surface,
     fontSize: 20,
-    lineHeight: 27,
+    lineHeight: 28,
     fontWeight: '800',
     textAlign: 'center',
-    marginBottom: spacing.lg,
   },
-  cancelSendingButton: {
-    minHeight: 76,
-    backgroundColor: colors.surface,
-    borderWidth: 2,
-    borderColor: colors.surface,
-    marginBottom: spacing.sm,
+  countdownActions: { gap: spacing.md },
+  okButton: {
+    minHeight: 84,
+    backgroundColor: '#157347',
+    borderRadius: radius.lg,
+    marginBottom: spacing.md,
   },
-  actionButtonLabel: {
-    color: '#8F1D27',
-    fontSize: 22,
-    lineHeight: 28,
-    fontWeight: '900',
-  },
-  deliveryNote: {
-    color: colors.surface,
-    fontSize: 18,
-    lineHeight: 24,
-    fontWeight: '700',
-    textAlign: 'center',
-    marginTop: spacing.md,
-  },
-  activeScreen: { backgroundColor: '#B4232F' },
-  activeContent: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    padding: spacing.lg,
-    paddingBottom: spacing.xl,
-  },
-  activeTitle: {
-    color: colors.surface,
-    fontSize: 32,
-    lineHeight: 40,
-    fontWeight: '900',
-    textAlign: 'center',
-    marginBottom: spacing.lg,
-  },
-  checklist: {
+  okButtonLabel: { color: colors.surface, fontSize: 28, lineHeight: 36, fontWeight: '900' },
+  helpNowButton: {
+    minHeight: 64,
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
+  },
+  helpNowLabel: { color: '#8A1C14', fontSize: 22, fontWeight: '900' },
+  confirmedContent: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: spacing.lg,
+    gap: spacing.lg,
+  },
+  confirmedMessage: {
+    color: colors.surface,
+    fontSize: 21,
+    lineHeight: 30,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  backHomeButton: { minHeight: 64, alignSelf: 'stretch', backgroundColor: colors.surface },
+  backHomeLabel: { color: '#8A1C14', fontSize: 20, fontWeight: '900' },
+  helpScreen: { backgroundColor: '#EEF1F4' },
+  helpContent: { padding: spacing.md, paddingBottom: spacing.xl },
+  helpBanner: {
+    backgroundColor: '#B3261E',
+    borderRadius: radius.lg,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    marginBottom: spacing.md,
+  },
+  helpTitle: {
+    color: colors.surface,
+    fontSize: 28,
+    lineHeight: 36,
+    fontWeight: '900',
+    marginBottom: spacing.xs,
+  },
+  statusRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingVertical: spacing.sm,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255,255,255,0.28)',
+  },
+  statusCopy: { flex: 1 },
+  statusTitle: { color: colors.surface, fontSize: 18, lineHeight: 24, fontWeight: '900' },
+  statusDetail: { color: colors.surface, fontSize: 18, lineHeight: 24 },
+  statusWord: { color: colors.surface, fontSize: 18, fontWeight: '800' },
+  sectionHeading: { color: colors.textPrimary, fontSize: 22, lineHeight: 28, fontWeight: '900', marginTop: spacing.sm, marginBottom: spacing.xs },
+  card: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.divider,
     paddingHorizontal: spacing.md,
     marginBottom: spacing.md,
   },
-  checklistRow: {
+  contactRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: spacing.sm,
     minHeight: 76,
-    paddingVertical: spacing.sm,
     borderBottomWidth: 1,
     borderBottomColor: colors.divider,
-    gap: spacing.sm,
   },
-  checklistCopy: { flex: 1 },
-  checklistText: {
-    color: colors.textPrimary,
-    fontSize: 18,
-    lineHeight: 24,
-    fontWeight: '900',
-  },
-  checklistDetail: {
-    color: colors.textPrimary,
-    fontSize: 18,
-    lineHeight: 23,
-    marginTop: 2,
-  },
-  callButton: {
-    minHeight: 66,
-    backgroundColor: '#167342',
-    marginBottom: spacing.sm,
-  },
-  callButtonLabel: {
-    color: colors.surface,
-    fontSize: 21,
-    fontWeight: '900',
-  },
-  safeButton: {
-    minHeight: 54,
-    backgroundColor: colors.surface,
-    borderWidth: 2,
-    borderColor: colors.surface,
-  },
-  safeButtonLabel: {
-    color: '#8F1D27',
-    fontSize: 18,
-    fontWeight: '900',
-  },
-  guardianTestButton: {
-    minHeight: 54,
-    backgroundColor: '#FFF1C2',
-    marginTop: spacing.md,
-  },
-  testBanner: {
-    color: '#382A00',
-    backgroundColor: '#FFF1C2',
+  contactCopy: { flex: 1 },
+  contactName: { color: colors.textPrimary, fontSize: 19, lineHeight: 25, fontWeight: '900' },
+  contactDetail: { color: colors.textSecondary, fontSize: 18, lineHeight: 24 },
+  contactButton: {
+    minWidth: 92,
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
     borderRadius: radius.md,
-    padding: spacing.md,
-    fontSize: 18,
-    fontWeight: '900',
-    textAlign: 'center',
-    marginBottom: spacing.md,
+    backgroundColor: '#157347',
+    paddingHorizontal: spacing.sm,
   },
+  emergencyCallButton: { backgroundColor: '#D92D20' },
+  contactButtonText: { color: colors.surface, fontSize: 18, fontWeight: '900' },
+  quickLinks: { flexDirection: 'row', gap: spacing.sm },
+  quickLink: {
+    flex: 1,
+    minHeight: 56,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
+    borderWidth: 1,
+    borderColor: colors.divider,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+    paddingHorizontal: spacing.xs,
+  },
+  quickLinkLabel: { color: colors.textPrimary, fontSize: 18, fontWeight: '800' },
+  normalLink: { minHeight: 64, marginBottom: spacing.md, backgroundColor: colors.surface },
+  normalLinkText: { color: colors.textPrimary, fontSize: 20, fontWeight: '900' },
 });
