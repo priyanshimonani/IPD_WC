@@ -8,7 +8,7 @@ export const MOCK_DESTINATIONS = [
   {
     id: 'home',
     title: 'Home',
-    address: '420 Elm Street, Greenwood',
+    address: 'Lotus Heights, Andheri West',
     icon: 'home',
     eta: '0 min',
     distance: 'Here',
@@ -18,8 +18,8 @@ export const MOCK_DESTINATIONS = [
   },
   {
     id: 'clinic',
-    title: 'Greenwood Health Clinic',
-    address: '850 Health Way, Greenwood',
+    title: 'Lokhandwala Health Clinic',
+    address: 'Lokhandwala Complex, Andheri West',
     icon: 'medical',
     eta: '12 min',
     distance: '0.8 km',
@@ -29,7 +29,7 @@ export const MOCK_DESTINATIONS = [
   {
     id: 'pharmacy',
     title: 'CarePlus Pharmacy',
-    address: '310 Main Street, Greenwood',
+    address: 'Link Road, Andheri West',
     icon: 'medkit',
     eta: '8 min',
     distance: '0.5 km',
@@ -38,8 +38,8 @@ export const MOCK_DESTINATIONS = [
   },
   {
     id: 'family',
-    title: 'Sarah’s House',
-    address: '124 Oak Lane, Greenwood',
+    title: 'Priya’s House',
+    address: 'Seven Bungalows, Andheri West',
     icon: 'heart',
     eta: '15 min',
     distance: '1.2 km',

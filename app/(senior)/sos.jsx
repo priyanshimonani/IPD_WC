@@ -29,8 +29,8 @@ function StatusRow({ icon, title, detail, done = false }) {
     <View style={styles.statusRow} accessibilityLiveRegion="polite">
       <Ionicons
         name={done ? 'checkmark-circle' : icon}
-        size={28}
-        color={done ? '#157347' : '#8A1C14'}
+        size={30}
+        color={done ? colors.surface : 'rgba(255,255,255,0.75)'}
       />
       <View style={styles.statusCopy}>
         <Text style={styles.statusTitle}>{title}</Text>
@@ -106,13 +106,13 @@ export default function SeniorSOSScreen() {
   const resolveIncident = useSOSStore((state) => state.resolve);
 
   const caregiver = connectedCaregivers[0];
-  const seniorName = profile?.full_name || profile?.name || 'Mary Thomas';
+  const seniorName = profile?.full_name || profile?.name || 'Kamala Sharma';
   const contactName =
     profile?.emergency_contact_name ||
     profile?.emergencyContactName ||
     caregiver?.caregiver_name ||
     caregiver?.name ||
-    'Arjun';
+    'Priya';
   const [secondsLeft, setSecondsLeft] = useState(SOS_COUNTDOWN_SECONDS);
   const [helpProgress, setHelpProgress] = useState(0);
   const [okConfirmed, setOkConfirmed] = useState(false);
@@ -289,7 +289,7 @@ export default function SeniorSOSScreen() {
     profile?.hospitalPhone ||
     profile?.hospital_contact_phone;
   const familyRows = [
-    { name: contactName, relation: caregiver?.relationship || 'Son', phone: familyPhone },
+    { name: contactName, relation: caregiver?.relationship || 'Daughter', phone: familyPhone },
     ...(secondCaregiver
       ? [{ name: secondCaregiver.caregiver_name || 'Priya', relation: secondCaregiver.relationship || 'Daughter', phone: secondCaregiver.caregiver_phone }]
       : []),
@@ -330,7 +330,9 @@ export default function SeniorSOSScreen() {
       <Screen style={styles.countdownScreen}>
         <ScrollView contentContainerStyle={styles.countdownContent}>
           <ScreenHeader onLanguagePress={handleLanguagePress} />
-          <Text style={styles.countdownTitle}>Did you fall?</Text>
+          <Text style={styles.countdownTitle}>
+            {isFallCountdown ? 'Did you fall?' : 'Calling for help'}
+          </Text>
           <View
             style={styles.countdownRing}
             accessibilityRole="timer"
@@ -343,7 +345,9 @@ export default function SeniorSOSScreen() {
             </View>
           </View>
           <Text style={styles.countdownMessage}>
-            Calling your family in {secondsLeft}s
+            {isFallCountdown
+              ? `Calling your family in ${secondsLeft}s`
+              : `Pressed by mistake? Tap "I'm OK" to stop.`}
           </Text>
           <View style={styles.countdownActions}>
             <Button
@@ -366,15 +370,19 @@ export default function SeniorSOSScreen() {
   }
 
   if (showHelpSent) {
+    const helpConfirmed = mockHelpView || helpProgress >= 3;
     return (
       <Screen style={styles.helpScreen}>
         <ScrollView contentContainerStyle={styles.helpContent}>
-          <View style={styles.helpBanner}>
-            <Text style={styles.helpTitle}>Help is on the way</Text>
+          {/* Red while help is being reached; calm blue once every step is done */}
+          <View style={[styles.helpBanner, helpConfirmed && styles.helpBannerCalm]}>
+            <Text style={styles.helpTitle}>
+              {helpConfirmed ? 'Help is coming' : 'Help is on the way'}
+            </Text>
             <StatusRow
               icon="time-outline"
               title="Alerting your family"
-              detail="Your family has been alerted"
+              detail={mockHelpView || helpProgress >= 1 ? 'Your family has been alerted' : 'Sending your alert…'}
               done={mockHelpView || helpProgress >= 1}
             />
             <StatusRow
@@ -585,6 +593,8 @@ const styles = StyleSheet.create({
   backHomeLabel: { color: '#8A1C14', fontSize: 20, fontWeight: '900' },
   helpScreen: { backgroundColor: '#EEF1F4' },
   helpContent: { padding: spacing.md, paddingBottom: spacing.xl },
+  // Calm dark blue, so the green "I'M OK" button below stays the only green action
+  helpBannerCalm: { backgroundColor: '#1D4E89' },
   helpBanner: {
     backgroundColor: '#B3261E',
     borderRadius: radius.lg,

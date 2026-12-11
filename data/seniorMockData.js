@@ -5,19 +5,19 @@
  */
 
 export const MOCK_SENIOR = {
-  name: 'Eleanor',
-  fullName: 'Eleanor Vance',
+  name: 'Kamala',
+  fullName: 'Kamala Sharma',
   age: 78,
   bloodType: 'O+',
-  address: '420 Elm Street, Greenwood',
+  address: 'Lotus Heights, Andheri West',
   phone: '+1 (555) 014-9921',
   medicalNotes: 'Mild hypertension. Wears WearCare ESP32 Companion Watch.',
 };
 
 export const MOCK_SAFE_ZONE = {
-  name: 'Greenwood Safe Zone',
+  name: 'Andheri West Safe Zone',
   status: 'inside', // 'inside' | 'outside'
-  address: '420 Elm Street, Greenwood',
+  address: 'Lotus Heights, Andheri West',
   radiusMeters: 500,
   accuracy: 'High (±4m)',
   lastUpdated: '20 sec ago',
@@ -48,7 +48,7 @@ export const MOCK_JOURNEY_STEPS = [
   {
     id: 'appt_clinic',
     title: 'Leave for Cardiology Appt',
-    subtitle: 'Dr. Robert Miller • Greenwood Health Clinic',
+    subtitle: 'Dr. Anil Mehta • Lokhandwala Health Clinic',
     time: '2:15 PM',
     actionLabel: 'Start Journey',
     icon: 'navigate',
@@ -58,7 +58,7 @@ export const MOCK_JOURNEY_STEPS = [
   {
     id: 'return_home',
     title: 'Return Home Safely',
-    subtitle: 'Head back to 420 Elm Street • ETA 12 min walking',
+    subtitle: 'Head back to Lotus Heights • ETA 12 min walking',
     time: '4:00 PM',
     actionLabel: 'Guide Me Home',
     icon: 'home',
@@ -68,7 +68,7 @@ export const MOCK_JOURNEY_STEPS = [
   {
     id: 'day_complete',
     title: 'All Caught Up for Today',
-    subtitle: 'Great job! Your watch is connected and Sarah is informed.',
+    subtitle: 'Great job! Your watch is connected and Priya is informed.',
     time: 'Evening',
     actionLabel: 'Charge Watch',
     icon: 'checkmark-circle',

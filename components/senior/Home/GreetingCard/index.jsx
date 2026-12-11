@@ -7,7 +7,7 @@
  */
 
 import React, { useEffect, useRef } from 'react';
-import { View, Pressable, StyleSheet, Animated } from 'react-native';
+import { View, Text, Pressable, StyleSheet, Animated } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, spacing } from '@/theme';
 import { Heading, Caption } from '@/components/typography';
@@ -19,7 +19,7 @@ function getGreeting() {
   return 'Good Evening';
 }
 
-export default function GreetingCard({ name = 'Senior', onVoicePress, style }) {
+export default function GreetingCard({ name = '', onVoicePress, style }) {
   const pulseAnim = useRef(new Animated.Value(1)).current;
 
   const today = new Date().toLocaleDateString('en-US', {
@@ -44,12 +44,13 @@ export default function GreetingCard({ name = 'Senior', onVoicePress, style }) {
       <View style={styles.textWrap}>
         <Caption style={styles.date}>{today}</Caption>
         <Heading style={styles.greeting}>
-          {getGreeting()},{'\n'}
-          <Heading style={styles.name}>{name} </Heading>
+          {getGreeting()}{name ? ',\n' : ''}
+          {!!name && <Text style={styles.name}>{name}</Text>}
         </Heading>
       </View>
 
-      {/* Reserved Voice Readiness Microphone */}
+      {/* Voice microphone: shown only once voice commands exist (pass onVoicePress) */}
+      {!!onVoicePress && (
       <Pressable
         style={styles.micButton}
         onPress={onVoicePress}
@@ -64,6 +65,7 @@ export default function GreetingCard({ name = 'Senior', onVoicePress, style }) {
           <Ionicons name="mic" size={24} color={colors.primaryBlue} />
         </View>
       </Pressable>
+      )}
     </View>
   );
 }

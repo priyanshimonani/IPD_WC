@@ -75,22 +75,11 @@ export default function NextStepCard({ style, onActionPress }) {
             />
           </View>
           <Label style={styles.stepBadge} color={colors.primaryBlue}>
-            Next Step • {step.time || 'Now'}
+            Next Step
           </Label>
         </View>
 
-        {/* Subtle Reset/Restart control for demo & testing */}
-        <Pressable
-          onPress={resetDay}
-          style={({ pressed }) => [
-            styles.resetButton,
-            pressed && styles.resetPressed,
-          ]}
-          accessibilityLabel="Reset daily journey to start"
-          hitSlop={12}
-        >
-          <Ionicons name="refresh" size={18} color={colors.textSecondary} />
-        </Pressable>
+        {/* No reset icon here: a senior could tap it by accident. The last step's button restarts the day. */}
       </View>
 
       <Animated.View
@@ -125,7 +114,7 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.surface,
     borderRadius: radius.xl,
-    padding: spacing.xl,
+    padding: spacing.lg,
     marginBottom: spacing.lg,
     borderWidth: 2,
     borderColor: colors.primaryBlue,
@@ -172,7 +161,7 @@ const styles = StyleSheet.create({
   subtitleText: {
     fontSize: 15,
     lineHeight: 22,
-    marginBottom: spacing.lg,
+    marginBottom: spacing.md,
   },
   ctaWrap: {
     marginTop: spacing.xs,

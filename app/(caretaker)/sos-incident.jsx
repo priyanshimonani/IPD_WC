@@ -19,6 +19,8 @@ import {
 } from '@/store';
 import { colors, radius, spacing } from '@/theme';
 import { Ionicons } from '@expo/vector-icons';
+import RealMap from '@/components/ui/RealMap';
+import { DEMO_HOME } from '@/utils/demoLocation';
 
 const valueFrom = (...values) =>
   values.find((value) => value !== undefined && value !== null && value !== '');
@@ -82,7 +84,7 @@ export default function CaregiverSOSIncidentScreen() {
     connectedSeniors.find((item) => item.senior_name === incident?.seniorName) ||
     connectedSeniors[0];
   const seniorName =
-    incident?.seniorName || senior?.senior_name || senior?.fullName || 'Mary';
+    incident?.seniorName || senior?.senior_name || senior?.fullName || 'Kamala';
   const isTest = Boolean(incident?.isSimulated || mode === 'test');
   const incidentDate = toDate(incident?.startedAt);
   const elapsedMinutes = incidentDate
@@ -187,13 +189,12 @@ export default function CaregiverSOSIncidentScreen() {
         </View>
 
         <View style={styles.map} accessibilityLabel={`Map showing ${seniorName}'s location near ${address}`}>
-          <View style={[styles.mapRoad, styles.roadOne]} />
-          <View style={[styles.mapRoad, styles.roadTwo]} />
-          <View style={[styles.mapRoad, styles.roadThree]} />
-          <View style={styles.mapPinHalo} />
-          <View style={styles.mapPin}>
-            <Ionicons name="location" size={23} color={colors.surface} />
-          </View>
+          <RealMap
+            interactive
+            accessibilityLabel={`Map showing ${seniorName}'s location near ${address}`}
+            markers={[{ ...DEMO_HOME, color: '#D92D20', label: 'SOS', icon: 'pin', pulse: true }]}
+            zoom={17}
+          />
           <View style={styles.mapTag}><Text style={styles.mapTagText}>Senior location</Text></View>
         </View>
         <View style={styles.locationCaption}>
@@ -213,8 +214,12 @@ export default function CaregiverSOSIncidentScreen() {
           <IncidentAction icon="medkit" label="Call hospital" emergency onPress={() => openDialer('Hospital', hospitalPhone)} />
           <IncidentAction
             icon="navigate"
-            label="Share location"
-            onPress={() => Alert.alert('Location details', `${seniorName}'s location: ${address}. Last update: ${syncLabel}.`)}
+            label="Get directions"
+            onPress={() =>
+              Linking.openURL(
+                `https://www.google.com/maps/dir/?api=1&destination=${DEMO_HOME.latitude},${DEMO_HOME.longitude}`
+              )
+            }
           />
         </View>
 
@@ -284,7 +289,7 @@ const styles = StyleSheet.create({
   metricLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   metricLabel: { color: colors.textSecondary, fontSize: 18, lineHeight: 23, fontWeight: '700', flexShrink: 1 },
   metricValue: { color: colors.textPrimary, fontSize: 24, lineHeight: 31, fontWeight: '900', marginTop: spacing.xs },
-  map: { height: 156, backgroundColor: '#DDE8E0', borderRadius: radius.md, overflow: 'hidden', position: 'relative', marginBottom: spacing.xs },
+  map: { height: 220, backgroundColor: '#DDE8E0', borderRadius: radius.md, overflow: 'hidden', position: 'relative', marginBottom: spacing.xs },
   mapRoad: { position: 'absolute', height: 9, backgroundColor: '#FFFFFF', borderRadius: radius.full },
   roadOne: { width: '125%', top: '36%', left: '-8%', transform: [{ rotate: '-9deg' }] },
   roadTwo: { width: '125%', top: '68%', left: '-5%', transform: [{ rotate: '13deg' }] },

@@ -65,7 +65,7 @@ export default function SeniorMedicalInfoScreen() {
 
   const primaryFamily = caregivers[0];
   const familyName =
-    valueFrom(profile?.emergency_contact_name, profile?.emergencyContactName, primaryFamily?.caregiver_name) || 'Arjun';
+    valueFrom(profile?.emergency_contact_name, profile?.emergencyContactName, primaryFamily?.caregiver_name) || 'Priya';
   const familyPhone =
     valueFrom(profile?.emergency_contact_phone, profile?.emergencyContactPhone, primaryFamily?.caregiver_phone) || null;
   const neighbourName =
@@ -112,7 +112,7 @@ export default function SeniorMedicalInfoScreen() {
           <InfoCard
             icon="person-circle-outline"
             label="Name and age"
-            value={`${displayValue(profile?.full_name || profile?.name, 'Mary Thomas')}, ${displayValue(profile?.age, '74')}`}
+            value={`${displayValue(profile?.full_name || profile?.name, 'Kamala Sharma')}, ${displayValue(profile?.age, '74')}`}
             wide
           />
           <InfoCard

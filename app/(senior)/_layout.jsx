@@ -26,7 +26,7 @@ export default function SeniorLayout() {
       <Tabs.Screen name="journey" options={{ title: 'Journey' }} />
       <Tabs.Screen name="location" options={{ title: 'Location' }} />
       <Tabs.Screen name="profile" options={{ title: 'Profile' }} />
-      <Tabs.Screen name="ble-test" options={{ title: 'BLE Test' }} />
+      <Tabs.Screen name="ble-test" options={{ href: null, title: 'My Watch' }} />
 
       {/* Hidden Screens (not in bottom tab bar) */}
       <Tabs.Screen

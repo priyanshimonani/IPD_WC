@@ -32,8 +32,8 @@ function JourneyProgress({ progress = 0.35, elapsedText = '4 min', remainingText
 }
 
 export default function CurrentJourneyCard({
-  destinationName = 'Greenwood Health Clinic',
-  address = '850 Health Way, Greenwood',
+  destinationName = 'Lokhandwala Health Clinic',
+  address = 'Lokhandwala Complex, Andheri West',
   eta = '12 min',
   remainingDistance = '0.8 km',
   progress = 0.35,
@@ -50,10 +50,10 @@ export default function CurrentJourneyCard({
           <Label style={styles.goingToLabel} color={colors.primaryBlue}>
             Going To
           </Label>
-          <Title style={styles.destName} numberOfLines={1}>
+          <Title style={styles.destName} numberOfLines={2}>
             {destinationName}
           </Title>
-          <Body style={styles.address} numberOfLines={1}>
+          <Body style={styles.address} numberOfLines={2}>
             {address}
           </Body>
         </View>

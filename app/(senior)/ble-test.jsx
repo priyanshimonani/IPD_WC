@@ -35,7 +35,10 @@ import {
   StyleSheet,
   Alert,
   Pressable,
+  Platform,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 
 import { Screen } from '@/components/layout';
 import { Title, Body } from '@/components/typography';
@@ -45,7 +48,42 @@ import { colors, spacing, radius } from '@/theme';
 
 import { bleService } from '@/hardware/ble/bleService';
 
-export default function BleTestScreen() {
+// Web build: Bluetooth only works in the phone app, so show a calm explanation instead.
+function WatchWebNotice() {
+  return (
+    <Screen style={styles.screen}>
+      <View style={webStyles.wrap}>
+        <View style={webStyles.iconCircle}>
+          <Ionicons name="watch-outline" size={56} color={colors.primaryBlue} />
+        </View>
+        <Title style={webStyles.title}>My Watch</Title>
+        <Body style={webStyles.body}>
+          Your WearCare watch connects through the WearCare phone app using Bluetooth.
+        </Body>
+        <Body style={webStyles.body}>
+          Once connected, it vibrates left or right to guide you, and its SOS button alerts your caregiver.
+        </Body>
+        <Button label="Back to Home" onPress={() => router.replace('/(senior)/home')} variant="primary" fullWidth />
+      </View>
+    </Screen>
+  );
+}
+
+const webStyles = StyleSheet.create({
+  wrap: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.xl, gap: spacing.md },
+  iconCircle: {
+    width: 112, height: 112, borderRadius: 56, alignItems: 'center', justifyContent: 'center',
+    backgroundColor: colors.primaryBlueLight, marginBottom: spacing.sm,
+  },
+  title: { textAlign: 'center' },
+  body: { textAlign: 'center', fontSize: 18, lineHeight: 26, color: colors.textSecondary },
+});
+
+export default function BleTestRoute() {
+  return Platform.OS === 'web' ? <WatchWebNotice /> : <BleTestScreen />;
+}
+
+function BleTestScreen() {
 
   // ---------------------------------------------------------
   // Screen State

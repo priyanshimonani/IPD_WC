@@ -46,16 +46,17 @@ export default function CaretakerLocationScreen() {
         <SectionHeader title="Current Location" />
         <CaretakerMapPlaceholder
           seniorName={seniorName}
-          address={senior?.address || '420 Elm Street, Greenwood'}
+          address={senior?.address || 'Lotus Heights, Andheri West'}
           status={senior?.status || 'safe'}
-          height={240}
+          zones={safeZones}
+          height={280}
         />
 
         {/* Location info card */}
         <View style={styles.infoCard}>
           <View style={styles.infoRow}>
             <Ionicons name="location" size={16} color={colors.primaryBlue} />
-            <Body style={styles.infoText}>{senior?.address || '420 Elm Street, Greenwood'}</Body>
+            <Body style={styles.infoText}>{senior?.address || 'Lotus Heights, Andheri West'}</Body>
           </View>
           <View style={styles.infoRow}>
             <Ionicons name="time-outline" size={16} color={colors.primaryTeal} />

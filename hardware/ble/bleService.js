@@ -30,6 +30,8 @@ export const bleService = {
    * Initialize BLE manager
    */
   initialize() {
+    // The BLE native module does not exist in the web build; creating it there crashes the app.
+    if (Platform.OS === 'web') return;
     if (!manager) {
       manager = new BleManager();
     }

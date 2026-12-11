@@ -40,6 +40,7 @@ export const useAuthStore = create((set) => ({
   set({
     user: null,
     session: null,
+    profile: null,
     role: null,
     error: null,
     isLoading: false,

@@ -13,49 +13,38 @@ import React from 'react';
 import { View, StyleSheet } from 'react-native';
 import { colors, spacing, radius } from '@/theme';
 import { Label, Caption } from '@/components/typography';
-import LocationMarker from '@/components/senior/Location/LocationMarker';
+import RealMap from '@/components/ui/RealMap';
+import { DEMO_HOME } from '@/utils/demoLocation';
 
 export default function MiniMap({
   height = 240,
-  safeZoneName = 'Greenwood Safe Zone',
-  address = '420 Elm Street, Greenwood',
+  safeZoneName = 'Andheri West Safe Zone',
+  address = 'Lotus Heights, Andheri West',
   isSafe = true,
+  safeZoneRadius = 150,
+  position = null, // where the senior is; defaults to home (centre of the ring)
   style,
 }) {
   const zoneColor = isSafe ? colors.primaryTeal : colors.warning;
-  const zoneBg = isSafe ? `${colors.primaryTeal}15` : `${colors.warning}15`;
 
   return (
     <View
       style={[styles.container, { height }, style]}
       accessibilityRole="image"
-      accessibilityLabel={`Map illustration showing current location at ${address}. Inside ${safeZoneName}.`}
+      accessibilityLabel={`Map showing your location at ${address}. Inside ${safeZoneName}.`}
     >
-      {/* Background Map Canvas with street grid */}
-      <View style={styles.gridCanvas}>
-        <View style={[styles.roadHorizontal, { top: '35%' }]} />
-        <View style={[styles.roadHorizontal, { top: '70%' }]} />
-        <View style={[styles.roadVertical, { left: '30%' }]} />
-        <View style={[styles.roadVertical, { left: '75%' }]} />
-
-        {/* Park / Green Space Blocks */}
-        <View style={[styles.parkSpace, { top: '10%', left: '40%', width: '30%', height: '20%' }]} />
-        <View style={[styles.parkSpace, { top: '45%', left: '10%', width: '15%', height: '20%' }]} />
-      </View>
-
-      {/* Safe Zone Circle Overlay */}
-      <View
-        style={[
-          styles.safeZoneCircle,
-          {
-            borderColor: `${zoneColor}80`,
-            backgroundColor: zoneBg,
-          },
+      {/* Real map, locked: no pan or zoom, so it reads like a picture */}
+      <RealMap
+        accessibilityLabel={`Map showing you at ${address}`}
+        markers={[
+          // When away, also mark home so the senior can see which way it is
+          ...(position ? [{ ...DEMO_HOME, color: colors.primaryTeal, label: 'Home', icon: 'dot' }] : []),
+          { ...(position || DEMO_HOME), color: zoneColor, label: 'You are here', icon: 'person', pulse: true },
         ]}
-      >
-        {/* Animated Senior Position Pin in Center */}
-        <LocationMarker size={52} color={zoneColor} />
-      </View>
+        circles={[{ ...DEMO_HOME, radius: safeZoneRadius, color: zoneColor }]}
+        variant="calm"
+        zoom={17}
+      />
 
       {/* Top Overlay Badge: Safe Zone Name */}
       <View style={styles.topBadge}>

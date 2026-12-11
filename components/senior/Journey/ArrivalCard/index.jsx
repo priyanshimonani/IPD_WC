@@ -16,7 +16,7 @@ import { useConnectionStore } from '@/store';
 import { Button } from '@/components/ui';
 
 export default function ArrivalCard({
-  destinationName = 'Greenwood Clinic',
+  destinationName = 'Lokhandwala Clinic',
   onReturnHome,
   onFinish,
   style,

@@ -2,7 +2,8 @@ import React, { useEffect } from 'react';
 import {
   View,
   StyleSheet,
-  FlatList,
+  ScrollView,
+  Text,
   Alert,
 } from 'react-native';
 
@@ -10,9 +11,10 @@ import { Screen } from '@/components/layout';
 import { Title, Body } from '@/components/typography';
 import { Button } from '@/components/ui';
 import { colors, spacing, radius } from '@/theme';
-import { useConnectionStore } from '@/store';
+import { useAuthStore, useConnectionStore } from '@/store';
 
 export default function SeniorConnectionsScreen() {
+  const profile = useAuthStore((st) => st.profile);
   const {
     pendingReceived,
     connectedCaregivers,
@@ -76,131 +78,85 @@ export default function SeniorConnectionsScreen() {
   const pendingRequests = pendingReceived.filter(
     (request) => request.status === 'pending'
   );
+  const myId = profile?.wearcare_id || 'WC34FE74'; // demo fallback until the DB assigns IDs
 
   return (
     <Screen style={styles.screen}>
-      <FlatList
-        contentContainerStyle={styles.container}
-        data={pendingRequests}
-        keyExtractor={(item) => item.connection_id}
-        ListHeaderComponent={
-          <View>
-            <Title>Connections</Title>
+      <ScrollView contentContainerStyle={styles.container}>
+        <Title>My Caregivers</Title>
+        <Body style={styles.subtitle}>
+          Your caregiver gets your SOS alerts and can see where you are.
+        </Body>
 
-            <Body style={styles.subtitle}>
-              Manage caregivers connected to your WearCare account.
+        {/* 1. Someone asked to look after you: the one thing to act on */}
+        {pendingRequests.map((item) => (
+          <View key={item.connection_id} style={[styles.card, styles.requestCard]}>
+            <Body style={styles.requestLead}>New request</Body>
+            <Title style={styles.name}>{item.caregiver_name}</Title>
+            <Body style={styles.requestText}>
+              wants to be your caregiver.
             </Body>
-
-            <Title style={styles.sectionTitle}>
-              Connected Caregivers
-            </Title>
-
-            {connectedCaregivers.length === 0 ? (
-              <View style={styles.emptyCard}>
-                <Body>No caregiver connected yet.</Body>
-              </View>
-            ) : (
-              connectedCaregivers.map((caregiver) => (
-                <View
-                  key={caregiver.caregiver_id}
-                  style={styles.card}
-                >
-                  <Title style={styles.name}>
-                    {caregiver.caregiver_name}
-                  </Title>
-
-                  {caregiver.caregiver_email ? (
-                    <Body>
-                      {caregiver.caregiver_email}
-                    </Body>
-                  ) : null}
-
-                  {caregiver.caregiver_phone ? (
-                    <Body>
-                      {caregiver.caregiver_phone}
-                    </Body>
-                  ) : null}
-
-                  {caregiver.caregiver_wearcare_id ? (
-                    <Body>
-                      WearCare ID:{' '}
-                      {caregiver.caregiver_wearcare_id}
-                    </Body>
-                  ) : null}
-
-                  <Body style={styles.connectedStatus}>
-                    ✓ Connected
-                  </Body>
-                </View>
-              ))
-            )}
-
-            <Title style={styles.sectionTitle}>
-              Pending Requests
-            </Title>
-          </View>
-        }
-        ListEmptyComponent={
-          <View style={styles.emptyCard}>
-            <Body>
-              {isLoading
-                ? 'Loading...'
-                : 'No pending requests.'}
-            </Body>
-          </View>
-        }
-        renderItem={({ item }) => (
-          <View style={styles.card}>
-            <Title style={styles.name}>
-              {item.caregiver_name}
-            </Title>
-
-            {item.caregiver_email ? (
-              <Body>
-                {item.caregiver_email}
-              </Body>
-            ) : null}
-
-            {item.caregiver_phone ? (
-              <Body>
-                {item.caregiver_phone}
-              </Body>
-            ) : null}
-
-            <Body style={styles.status}>
-              Status: {item.status}
-            </Body>
-
+            {item.caregiver_phone ? <Body>{item.caregiver_phone}</Body> : null}
             <View style={styles.buttonRow}>
               <Button
-                label="Accept"
-                onPress={() =>
-                  handleAccept(item.connection_id)
-                }
+                label="Yes, accept"
+                onPress={() => handleAccept(item.connection_id)}
                 loading={isLoading}
                 fullWidth
               />
-
               <View style={styles.buttonSpacer} />
-
               <Button
-                label="Decline"
+                label="No"
                 variant="ghost"
-                onPress={() =>
-                  handleReject(item.connection_id)
-                }
+                onPress={() => handleReject(item.connection_id)}
                 loading={isLoading}
                 fullWidth
               />
             </View>
           </View>
-        )}
-      />
+        ))}
+
+        {/* 2. People already looking after you */}
+        {connectedCaregivers.map((caregiver) => (
+          <View key={caregiver.caregiver_id} style={styles.card}>
+            <Title style={styles.name}>{caregiver.caregiver_name}</Title>
+            {caregiver.caregiver_phone ? <Body>{caregiver.caregiver_phone}</Body> : null}
+            <Body style={styles.connectedStatus}>✓ Looking after you</Body>
+          </View>
+        ))}
+
+        {/* 3. How to add someone: the caregiver types this code in their app */}
+        <Title style={styles.sectionTitle}>Add a caregiver</Title>
+        <View style={styles.card}>
+          <Body style={styles.idLabel}>Your WearCare ID</Body>
+          <Text style={styles.idValue} selectable accessibilityLabel={`Your WearCare ID is ${myId.split('').join(' ')}`}>
+            {myId || '—'}
+          </Text>
+          <Body style={styles.step}>1. Tell this code to your family member.</Body>
+          <Body style={styles.step}>2. They type it in their WearCare app.</Body>
+          <Body style={styles.step}>3. Their request shows here. Tap "Yes, accept".</Body>
+        </View>
+        {isLoading && pendingRequests.length === 0 && connectedCaregivers.length === 0 ? (
+          <Body style={styles.subtitle}>Loading…</Body>
+        ) : null}
+      </ScrollView>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  requestCard: { borderWidth: 2, borderColor: colors.primaryBlue },
+  requestLead: { color: colors.primaryBlue, fontWeight: '800', marginBottom: 4 },
+  requestText: { fontSize: 18, marginBottom: spacing.sm },
+  idLabel: { color: colors.textSecondary },
+  idValue: {
+    fontSize: 36,
+    fontWeight: '900',
+    letterSpacing: 4,
+    color: colors.textPrimary,
+    marginVertical: spacing.sm,
+  },
+  step: { fontSize: 17, marginTop: 6 },
   screen: {
     backgroundColor: colors.background,
   },

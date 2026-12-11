@@ -118,7 +118,7 @@ export default function CaretakerDashboard() {
         <SectionHeader title="Current Activity" />
         <CurrentActivityCard
           activity="At Home"
-          detail={`${seniorName} is resting at 420 Elm Street, Greenwood`}
+          detail={`${seniorName} is resting at Lotus Heights, Andheri West`}
           icon="home"
         />
 
@@ -141,8 +141,8 @@ export default function CaretakerDashboard() {
         {/* 6. Upcoming Journey */}
         <SectionHeader title="Upcoming Journey" />
         <UpcomingJourneyCard
-          destination="Greenwood Health Clinic"
-          address="850 Health Way, Greenwood"
+          destination="Lokhandwala Health Clinic"
+          address="Lokhandwala Complex, Andheri West"
           time="2:15 PM"
           eta="12 min"
           distance="0.8 km"

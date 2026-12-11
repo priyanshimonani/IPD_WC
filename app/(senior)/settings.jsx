@@ -91,33 +91,23 @@ export default function SeniorSettingsScreen() {
         </View>
 
         {/* 3. Bluetooth Placeholder */}
-        <SectionHeader title="Bluetooth & Wearable" />
+        <SectionHeader title="My Watch" />
         <View style={styles.card}>
           <SettingRow
             icon="bluetooth"
-            title="Background BLE Sync"
-            subtitle="Continuous heart rate & fall detection sync"
+            title="Keep watch connected"
+            subtitle="Lets your watch check your heart and notice falls"
             value={bleSync}
             onValueChange={setBleSync}
           />
         </View>
 
-        {/* 4. Location */}
-        <SectionHeader title="Location & Privacy" />
-        <View style={styles.card}>
-          <SettingRow
-            icon="location"
-            title="Live GPS Sharing"
-            subtitle="Share real-time location with primary caregiver"
-            value={locationSharing}
-            onValueChange={setLocationSharing}
-          />
-        </View>
+        {/* Location sharing lives on the "Where am I" screen only, so there is one switch, not two. */}
 
         {/* 5. About */}
         <View style={styles.aboutBox}>
           <Label color={colors.textSecondary}>
-            WearCare v2.0 (Phase 2) • Senior Companion Architecture
+            WearCare v2.0
           </Label>
         </View>
       </ScrollView>

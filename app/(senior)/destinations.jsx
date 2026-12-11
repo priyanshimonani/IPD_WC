@@ -32,8 +32,8 @@ export default function SeniorDestinationsScreen() {
           text: 'Family Member House',
           onPress: () =>
             addDestination({
-              title: 'John’s House',
-              address: '512 Cedar St, Greenwood',
+              title: 'Rohan’s House',
+              address: 'Four Bungalows, Andheri West',
               eta: '10 min',
               distance: '0.7 km',
               icon: 'heart',
@@ -43,8 +43,8 @@ export default function SeniorDestinationsScreen() {
           text: 'Community Center',
           onPress: () =>
             addDestination({
-              title: 'Greenwood Senior Center',
-              address: '100 Park Ave, Greenwood',
+              title: 'Versova Senior Citizens Centre',
+              address: 'Yari Road, Versova',
               eta: '18 min',
               distance: '1.4 km',
               icon: 'people',

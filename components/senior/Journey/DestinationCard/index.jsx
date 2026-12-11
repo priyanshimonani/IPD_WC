@@ -13,8 +13,8 @@ import { colors, spacing, radius, shadows } from '@/theme';
 import { Title, Body, Caption, Label } from '@/components/typography';
 
 export default function DestinationCard({
-  title = 'Greenwood Health Clinic',
-  address = '850 Health Way, Greenwood',
+  title = 'Lokhandwala Health Clinic',
+  address = 'Lokhandwala Complex, Andheri West',
   eta = '12 min',
   distance = '0.8 km',
   icon = 'medical',
@@ -57,14 +57,18 @@ export default function DestinationCard({
 
       <View style={styles.bottomRow}>
         <View style={styles.statsWrap}>
-          <Ionicons
-            name="walk-outline"
-            size={16}
-            color={colors.textSecondary}
-          />
-          <Caption style={styles.statText}>
-            {distance} • {eta}
-          </Caption>
+          {!!onNavigate && (
+            <>
+              <Ionicons
+                name="walk-outline"
+                size={16}
+                color={colors.textSecondary}
+              />
+              <Caption style={styles.statText}>
+                {distance} • {eta}
+              </Caption>
+            </>
+          )}
         </View>
 
         <View style={styles.actionsWrap}>
@@ -96,14 +100,18 @@ export default function DestinationCard({
             </Pressable>
           )}
 
-          <Pressable
-            onPress={onNavigate}
-            style={styles.navButton}
-            accessibilityLabel={`Start Journey to ${title}`}
-          >
-            <Ionicons name="navigate" size={16} color={colors.surface} />
-            <Label style={styles.navText}>Go</Label>
-          </Pressable>
+          {onNavigate ? (
+            <Pressable
+              onPress={onNavigate}
+              style={styles.navButton}
+              accessibilityLabel={`Take me to ${title}`}
+            >
+              <Ionicons name="navigate" size={20} color={colors.surface} />
+              <Label style={styles.navText}>Take me</Label>
+            </Pressable>
+          ) : (
+            <Label style={styles.hereText}>You are here</Label>
+          )}
         </View>
       </View>
     </View>
@@ -190,13 +198,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: colors.primaryBlue,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 8,
+    paddingHorizontal: spacing.lg,
+    minHeight: 48,
     borderRadius: radius.full,
   },
   navText: {
     color: colors.surface,
     fontWeight: '700',
-    marginLeft: 4,
+    fontSize: 17,
+    marginLeft: 6,
+  },
+  hereText: {
+    color: colors.primaryTeal,
+    fontWeight: '700',
+    fontSize: 16,
   },
 });

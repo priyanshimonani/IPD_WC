@@ -71,12 +71,6 @@ export default function DirectionCard({
         )}
       </Animated.View>
 
-      {/* ESP32 command label */}
-      <View style={[styles.espBadge, { backgroundColor: config.bg }]}>
-        <Caption style={[styles.espText, { color: config.color }]}>
-          ESP32 → {command}
-        </Caption>
-      </View>
     </View>
   );
 }

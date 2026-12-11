@@ -17,12 +17,15 @@ import { View, StyleSheet, Animated } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, spacing, radius } from '@/theme';
 import { Label, Caption } from '@/components/typography';
+import RealMap from '@/components/ui/RealMap';
+import { DEMO_HOME, toDemoPoint } from '@/utils/demoLocation';
 
 export default function MapContainer({
   height = 220,
-  destinationName = 'Greenwood Health Clinic',
+  destinationName = 'Lokhandwala Health Clinic',
   eta = '12 min',
   distance = '0.8 km',
+  destination = null,
   style,
 }) {
   const pulseAnim = useRef(new Animated.Value(1)).current;
@@ -40,39 +43,16 @@ export default function MapContainer({
 
   return (
     <View style={[styles.container, { height }, style]}>
-      {/* Street grid backdrop */}
-      <View style={styles.grid}>
-        <View style={[styles.road, styles.roadH, { top: '30%' }]} />
-        <View style={[styles.road, styles.roadH, { top: '60%' }]} />
-        <View style={[styles.road, styles.roadV, { left: '25%' }]} />
-        <View style={[styles.road, styles.roadV, { left: '65%' }]} />
-        {/* Green park blocks */}
-        <View style={[styles.park, { top: '8%', left: '35%', width: '25%', height: '18%' }]} />
-        <View style={[styles.park, { top: '67%', left: '68%', width: '18%', height: '14%' }]} />
-      </View>
-
-      {/* Dashed route line */}
-      <View style={styles.routeWrapper}>
-        {[...Array(8)].map((_, i) => (
-          <View key={i} style={styles.routeDash} />
-        ))}
-      </View>
-
-      {/* Start marker — pulsing blue circle */}
-      <View style={styles.startMarkerWrap}>
-        <Animated.View
-          style={[styles.startPulse, { transform: [{ scale: pulseAnim }] }]}
-        />
-        <View style={styles.startDot} />
-      </View>
-
-      {/* Destination marker — red pin */}
-      <View style={styles.destMarkerWrap}>
-        <View style={styles.destPin}>
-          <Ionicons name="location" size={22} color="#fff" />
-        </View>
-        <View style={styles.destStem} />
-      </View>
+      {/* Real walking route, locked so it reads like a picture */}
+      <RealMap
+        accessibilityLabel={`Route map to ${destinationName}`}
+        markers={[
+          { ...DEMO_HOME, color: colors.primaryBlue, label: 'You', icon: 'person', pulse: true },
+          ...(destination ? [{ ...toDemoPoint(destination), color: '#D92D20', icon: 'pin' }] : []),
+        ]}
+        route={destination ? { from: DEMO_HOME, to: toDemoPoint(destination), color: colors.primaryBlue } : null}
+        zoom={16}
+      />
 
       {/* Top overlay badge: destination name */}
       <View style={styles.topBadge}>
@@ -92,9 +72,6 @@ export default function MapContainer({
         <View style={styles.statChip}>
           <Ionicons name="walk-outline" size={13} color={colors.primaryTeal} />
           <Caption style={styles.statText}>{distance}</Caption>
-        </View>
-        <View style={styles.futureBadge}>
-          <Caption style={styles.futureText}>Maps Ready</Caption>
         </View>
       </View>
     </View>

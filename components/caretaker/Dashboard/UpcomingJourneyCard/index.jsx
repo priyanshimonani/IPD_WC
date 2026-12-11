@@ -11,8 +11,8 @@ import { colors, spacing, radius, shadows } from '@/theme';
 import { Title, Body, Label, Caption } from '@/components/typography';
 
 export default function UpcomingJourneyCard({
-  destination = 'Greenwood Health Clinic',
-  address = '850 Health Way, Greenwood',
+  destination = 'Lokhandwala Health Clinic',
+  address = 'Lokhandwala Complex, Andheri West',
   time = '2:15 PM',
   eta = '12 min',
   distance = '0.8 km',

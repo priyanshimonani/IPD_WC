@@ -31,6 +31,24 @@ import { authService } from '@/services/authService';
 const isValidEmail = (email) =>
   /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
 
+// ── Demo accounts (dev only, set in .env) ──────────────────────
+const DEMO_ACCOUNTS = [
+  {
+    role: 'senior',
+    label: 'Senior',
+    icon: 'person-outline',
+    email: process.env.EXPO_PUBLIC_DEMO_SENIOR_EMAIL,
+    password: process.env.EXPO_PUBLIC_DEMO_SENIOR_PASSWORD,
+  },
+  {
+    role: 'caretaker',
+    label: 'Caretaker',
+    icon: 'heart-outline',
+    email: process.env.EXPO_PUBLIC_DEMO_CARETAKER_EMAIL,
+    password: process.env.EXPO_PUBLIC_DEMO_CARETAKER_PASSWORD,
+  },
+].filter((acc) => acc.email && acc.password);
+
 // ── Custom Checkbox Row ────────────────────────────────────────
 function CheckboxRow({ checked, onToggle, label }) {
   return (
@@ -96,12 +114,13 @@ export default function LoginScreen() {
     return valid;
   };
 
-  const handleLogin = async () => {
-  if (!validate()) return;
+  const handleLogin = async (demo) => {
+  // demo = { email, password } from the dev-only quick login; skips form validation.
+  if (!demo && !validate()) return;
 
   setLoading(true);
 
-  const result = await authService.login({
+  const result = await authService.login(demo ?? {
     email,
     password,
   });
@@ -183,7 +202,7 @@ export default function LoginScreen() {
               }}
               error={passwordError}
               returnKeyType="done"
-              onSubmitEditing={handleLogin}
+              onSubmitEditing={() => handleLogin()}
             />
 
             {/* Remember Me + Forgot Password row */}
@@ -209,11 +228,38 @@ export default function LoginScreen() {
           <View style={styles.actions}>
             <Button
               label="Sign In"
-              onPress={handleLogin}
+              onPress={() => handleLogin()}
               variant="primary"
               loading={loading}
               fullWidth
             />
+
+            {/* Dev-only quick login: accounts come from .env, never shipped in release builds */}
+            {__DEV__ && DEMO_ACCOUNTS.length > 0 && (
+              <View style={styles.demoBox}>
+                <Text style={styles.demoTitle}>Demo quick login</Text>
+                <View style={styles.demoRow}>
+                  {DEMO_ACCOUNTS.map((acc) => (
+                    <Pressable
+                      key={acc.role}
+                      style={styles.demoButton}
+                      disabled={loading}
+                      onPress={() => {
+                        setEmail(acc.email);
+                        setPassword(acc.password);
+                        useAuthStore.setState({ role: acc.role });
+                        handleLogin({ email: acc.email, password: acc.password });
+                      }}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Sign in as demo ${acc.label}`}
+                    >
+                      <Ionicons name={acc.icon} size={18} color={colors.primaryBlue} />
+                      <Text style={styles.demoButtonText}>{acc.label}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+              </View>
+            )}
 
             {/* Create Account */}
             <View style={styles.createAccountRow}>
@@ -294,6 +340,39 @@ const styles = StyleSheet.create({
 
   actions: {
     gap: spacing.sm,
+  },
+  demoBox: {
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: colors.primaryBlue,
+    borderRadius: radius.md,
+    padding: spacing.sm,
+    gap: spacing.sm,
+  },
+  demoTitle: {
+    ...typography.caption,
+    color: colors.textSecondary,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
+  demoRow: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  demoButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.sm,
+    backgroundColor: colors.surface,
+  },
+  demoButtonText: {
+    ...typography.caption,
+    color: colors.primaryBlue,
+    fontWeight: '700',
   },
   createAccountRow: {
     flexDirection: 'row',

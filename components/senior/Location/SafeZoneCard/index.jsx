@@ -5,7 +5,7 @@
  * Displays:
  *   ✓ Safe
  *   ↓
- *   Greenwood Safe Zone
+ *   Andheri West Safe Zone
  *   ↓
  *   Caregiver can see your location
  *   ↓
@@ -32,7 +32,7 @@ function ArrowDown() {
 }
 
 export default function SafeZoneCard({
-  zoneName = 'Greenwood Safe Zone',
+  zoneName = 'Andheri West Safe Zone',
   caregiverName = 'Caregiver',
   lastUpdated = 'Last updated 20 sec ago',
   isSafe = true,

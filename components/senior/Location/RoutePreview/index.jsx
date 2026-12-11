@@ -13,7 +13,7 @@ import { Label, Caption } from '@/components/typography';
 
 export default function RoutePreview({
   origin = 'Home Base',
-  destination = 'Greenwood Health Clinic',
+  destination = 'Lokhandwala Health Clinic',
   eta = '12 min',
   distance = '0.8 km',
   style,

@@ -10,7 +10,8 @@
  * Google Maps ready: MapContainer is a 1:1-replaceable placeholder.
  */
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { speak, stopSpeaking } from '@/utils/speak';
 import { View, ScrollView, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { colors, spacing } from '@/theme';
@@ -58,6 +59,20 @@ export default function SeniorJourneyScreen() {
   const isArrived = currentDirection === 'D';
   const dest = activeDestination || selectedDest;
 
+  // Read each new direction aloud while voice guidance is on
+  useEffect(() => {
+    if (!isGuidanceActive || !audioEnabled) {
+      stopSpeaking();
+      return;
+    }
+    if (isArrived) {
+      speak(`You have arrived at ${dest?.title || 'your destination'}.`);
+    } else if (directionText) {
+      const near = distanceToTurn && !/arrived/i.test(distanceToTurn) ? `In ${distanceToTurn.replace(/(\d+)\s*m\b/, '$1 metres')}, ` : '';
+      speak(`${near}${directionText.charAt(0).toLowerCase()}${directionText.slice(1)}.`);
+    }
+  }, [isGuidanceActive, audioEnabled, currentDirection, directionText, distanceToTurn, isArrived]);
+
   const handleStartTrip = (target) => startGuidance(target || selectedDest);
 
   const handleReturnHome = () => {
@@ -74,22 +89,13 @@ export default function SeniorJourneyScreen() {
   if (isGuidanceActive) {
     return (
       <Screen style={styles.screen}>
+        {/* key: fresh scroll view, so the trip opens at the top with the arrow in view */}
         <ScrollView
+          key="guidance"
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
         >
-          {/* Top banner to easily return to SearchDestination page */}
-          <View style={styles.guidanceHeader}>
-            <Button
-              label="🔍  Search / Change Destination"
-              onPress={() => {
-                stopGuidance();
-                setDirectionCommand('R', '50 meters', 'Turn Right');
-              }}
-              variant="outline"
-              fullWidth
-            />
-          </View>
+          {/* No search banner here: "Stop Journey" in the bottom bar ends the trip. */}
 
           {/* Arrival state: D command */}
           {isArrived ? (
@@ -121,27 +127,28 @@ export default function SeniorJourneyScreen() {
                 progress={0.45}
               />
 
-              {/* Audio guidance toggle — future TTS */}
 
               {/* Demo direction buttons (simulates ESP32 commands) */}
-              <SectionHeader title="Simulate ESP32 Commands (Demo)" />
+              <SectionHeader title="Demo: watch commands" />
               <View style={styles.demoRow}>
-                {['L', 'R', 'S', 'D'].map((cmd) => (
+                {['L', 'S', 'R', 'D'].map((cmd) => (
+                  <View key={cmd} style={styles.demoCell}>
                   <Button
-                    key={cmd}
-                    label={cmd}
+                    label={{ L: '← Left', S: '↑ Straight', R: '→ Right', D: '✓ Arrive' }[cmd]}
                     size="small"
+                    fullWidth
                     variant={cmd === 'D' ? 'primary' : 'outline'}
                     onPress={() => {
                       const map = {
-                        L: ['L', '30m', 'Turn Left onto Oak St'],
-                        R: ['R', '50m', 'Turn Right onto Elm St'],
+                        L: ['L', '30m', 'Turn Left onto JP Road'],
+                        R: ['R', '50m', 'Turn Right onto Link Road'],
                         S: ['S', '200m', 'Continue Straight'],
                         D: ['D', 'Arrived', 'You have arrived'],
                       };
                       setDirectionCommand(...map[cmd]);
                     }}
                   />
+                  </View>
                 ))}
               </View>
             </>
@@ -183,40 +190,17 @@ export default function SeniorJourneyScreen() {
           </Body>
         </View>
 
-        {/* Search bar */}
+        {/* Search bar: picking a place starts the trip (one decision, not two) */}
         <SearchDestination
           destinations={destinations}
           onSelectDestination={(d) => {
             setSelectedDest(d);
+            handleStartTrip(d);
           }}
         />
 
-        {/* Route summary card */}
-        <SectionHeader title="Selected Route" />
-        <RouteCard
-          title={selectedDest?.title}
-          address={selectedDest?.address}
-          eta={selectedDest?.eta}
-          distance={selectedDest?.distance}
-          travelMode={travelMode === 'walking' ? 'Walking' : 'Car'}
-        />
-
-        {/* Start Journey CTA */}
-        <View style={styles.startWrap}>
-          <Button
-            label={`Start Journey to ${selectedDest?.title}`}
-            onPress={() => handleStartTrip(selectedDest)}
-            variant="primary"
-            fullWidth
-          />
-        </View>
-
-        {/* Saved places */}
-        <SectionHeader
-          title="Saved Places"
-          actionLabel="Manage"
-          onActionPress={() => router.push('/(senior)/destinations')}
-        />
+        {/* My places: the caretaker manages this list, so no edit controls here */}
+        <SectionHeader title="My Places" />
         {destinations.map((place) => (
           <DestinationCard
             key={place.id}
@@ -226,10 +210,15 @@ export default function SeniorJourneyScreen() {
             distance={place.distance}
             icon={place.icon}
             isHome={place.isHome}
-            onNavigate={() => {
-              setSelectedDest(place);
-              handleStartTrip(place);
-            }}
+            // No button on Home when you are already there
+            onNavigate={
+              place.isHome && place.distance === 'Here'
+                ? undefined
+                : () => {
+                    setSelectedDest(place);
+                    handleStartTrip(place);
+                  }
+            }
           />
         ))}
 
@@ -263,8 +252,9 @@ const styles = StyleSheet.create({
   startWrap: { marginBottom: spacing.xl },
   demoRow: {
     flexDirection: 'row',
-    justifyContent: 'space-around',
+    gap: spacing.xs,
     marginBottom: spacing.xl,
   },
+  demoCell: { flex: 1 },
   bottomSpacer: { height: spacing.xl },
 });

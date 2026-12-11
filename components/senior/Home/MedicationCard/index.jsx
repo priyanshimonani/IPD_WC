@@ -32,6 +32,13 @@ const FOOD_ICON = {
   'No Restriction': 'checkmark-circle-outline',
 };
 
+// "8:00 PM" -> minutes since midnight
+function slotMinutes(t) {
+  const m = /(\d+):(\d+)\s*(AM|PM)/i.exec(t || '');
+  if (!m) return null;
+  return ((+m[1] % 12) + (/pm/i.test(m[3]) ? 12 : 0)) * 60 + +m[2];
+}
+
 export default function MedicationCard({ medication, timeSlot, style }) {
   const markDoseTaken = useMedicationStore((s) => s.markDoseTaken);
   const [snoozed, setSnoozed] = useState(false);
@@ -59,6 +66,11 @@ export default function MedicationCard({ medication, timeSlot, style }) {
     );
   }
 
+  // More than an hour past the dose time and not taken: say so plainly instead of "Due at".
+  const now = new Date();
+  const slot = slotMinutes(timeSlot);
+  const isMissed = slot !== null && now.getHours() * 60 + now.getMinutes() > slot + 60;
+
   return (
     <View style={[styles.card, { borderLeftColor: priorityColor }, style]}>
       {/* Header */}
@@ -67,7 +79,9 @@ export default function MedicationCard({ medication, timeSlot, style }) {
           <Ionicons name="medkit" size={22} color={priorityColor} />
         </View>
         <View style={styles.headerText}>
-          <Label style={styles.timeLabel}>Due at {timeSlot}</Label>
+          <Label style={[styles.timeLabel, isMissed && { color: colors.warning }]}>
+            {isMissed ? `Missed at ${timeSlot}` : `Due at ${timeSlot}`}
+          </Label>
           <Title style={styles.medName}>{medication.name}</Title>
           <Body style={styles.dosage} color={colors.textSecondary}>
             {medication.dosage} {medication.form}

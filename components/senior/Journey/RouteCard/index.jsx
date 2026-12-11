@@ -13,8 +13,8 @@ import { colors, spacing, radius, shadows } from '@/theme';
 import { Title, Body, Caption, Label } from '@/components/typography';
 
 export default function RouteCard({
-  title = 'Greenwood Health Clinic',
-  address = '850 Health Way, Greenwood',
+  title = 'Lokhandwala Health Clinic',
+  address = 'Lokhandwala Complex, Andheri West',
   eta = '12 min',
   distance = '0.8 km',
   travelMode = 'Walking',

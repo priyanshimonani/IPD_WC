@@ -22,7 +22,7 @@ export default function DeviceStatusCard({
   lastSynced = 'Just now',
   style,
 }) {
-  const statusColor = isConnected ? colors.success : colors.error;
+  const statusColor = isConnected ? colors.success : colors.warning;
   const pulseAnim = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
@@ -65,12 +65,14 @@ export default function DeviceStatusCard({
               ]}
             />
             <Caption style={[styles.statusText, { color: statusColor }]}>
-              {isConnected ? 'Connected' : 'Disconnected'}
+              {isConnected ? 'Connected' : 'Not connected'}
             </Caption>
           </View>
         </View>
 
         <View style={styles.bottomRow}>
+          {isConnected ? (
+          <>
           <View style={styles.batteryRow}>
             <Ionicons
               name={batteryLevel > 20 ? 'battery-charging' : 'battery-dead'}
@@ -81,6 +83,10 @@ export default function DeviceStatusCard({
             <Body style={styles.batteryText}>{batteryLevel}% Battery</Body>
           </View>
           <Caption style={styles.syncText}>Synced {lastSynced}</Caption>
+          </>
+          ) : (
+            <Body style={styles.batteryText}>Tap here to connect your watch</Body>
+          )}
         </View>
       </View>
     </View>

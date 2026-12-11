@@ -2,7 +2,7 @@
  * app/(caretaker)/medication.jsx
  *
  * Caregiver Medication Management screen.
- * Full CRUD interface for managing Eleanor's medications.
+ * Full CRUD interface for managing Kamala's medications.
  * Filter by status: Active / All / Paused.
  */
 

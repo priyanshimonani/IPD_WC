@@ -43,7 +43,7 @@ export default function AuthHeader({
   return (
     <View style={styles.container}>
       {/* Role Badge / Back Row */}
-      {roleLabel && onBack && (
+      {!!roleLabel && !!onBack && (
         <Pressable
           style={styles.backRow}
           onPress={onBack}

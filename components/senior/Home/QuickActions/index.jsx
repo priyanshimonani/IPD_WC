@@ -22,7 +22,7 @@ function QuickActionBox({ label, icon, color, bg, onPress }) {
       <View style={[styles.actionIconCircle, { backgroundColor: bg }]}>
         <Ionicons name={icon} size={26} color={color} />
       </View>
-      <Subtitle style={styles.actionLabel} numberOfLines={1}>
+      <Subtitle style={styles.actionLabel} numberOfLines={2}>
         {label}
       </Subtitle>
     </Pressable>
@@ -33,33 +33,27 @@ export function QuickActions({ onActionPress }) {
   return (
     <View style={styles.actionsGrid}>
       <QuickActionBox
-        label="Go Somewhere"
+        label="Go Out"
         icon="navigate"
         color={colors.primaryBlue}
         bg={colors.primaryBlueLight}
         onPress={() => onActionPress('go')}
       />
       <QuickActionBox
-        label="Find My Way"
+        label="Where Am I"
         icon="location"
         color={colors.primaryTeal}
         bg={colors.primaryTealLight}
         onPress={() => onActionPress('find')}
       />
       <QuickActionBox
-        label="Health Info"
+        label="My Health"
         icon="heart"
         color={colors.success}
         bg={colors.successLight}
         onPress={() => onActionPress('health')}
       />
-      <QuickActionBox
-        label="Call for Help"
-        icon="call"
-        color={colors.error}
-        bg={colors.errorLight}
-        onPress={() => onActionPress('help')}
-      />
+      {/* No 'Call for Help' here: the floating SOS button is always on screen. */}
     </View>
   );
 }
@@ -67,14 +61,16 @@ export function QuickActions({ onActionPress }) {
 const styles = StyleSheet.create({
   actionsGrid: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.md,
+    gap: spacing.sm,
     marginBottom: spacing.md,
   },
   actionCard: {
-    width: '47%',
-    flexDirection: 'row',
+    flex: 1,
+    minHeight: 112,
+    paddingHorizontal: spacing.xs,
     alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
     padding: spacing.md,
@@ -92,12 +88,11 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: spacing.sm,
   },
   actionLabel: {
-    flex: 1,
+    textAlign: 'center',
     color: colors.textPrimary,
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '600',
   },
 });

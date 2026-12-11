@@ -88,10 +88,10 @@ export function LinkedWearableCard() {
         <Ionicons name="watch" size={32} color={colors.primaryBlue} />
         <View style={styles.deviceText}>
           <Subtitle style={styles.deviceName}>
-            WearCare ESP32 Companion Watch
+            WearCare Watch
           </Subtitle>
           <Caption color={colors.primaryTeal}>
-            Continuous BLE Health & GPS Syncing
+            Tap to see your watch
           </Caption>
         </View>
       </View>

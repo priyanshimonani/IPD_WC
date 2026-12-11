@@ -4,14 +4,14 @@
  * Senior Profile Screen.
  * Displays:
  * - Senior personal & medical details
- * - Primary Caregiver / Emergency Contacts (Sarah Vance)
+ * - Primary Caregiver / Emergency Contacts (Priya Sharma)
  * - Linked WearCare Watch placeholder
  * - Shortcut to App Settings
  */
 
 import { useRouter } from 'expo-router';
 import React from 'react';
-import { Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Screen } from '@/components/layout';
 import {
@@ -33,6 +33,7 @@ export default function SeniorProfileScreen() {
   const connectedCaregivers = useConnectionStore((s) => s.connectedCaregivers);
   const loadConnectedCaregivers = useConnectionStore((s) => s.loadConnectedCaregivers);
   const caregiver = connectedCaregivers.length > 0 ? connectedCaregivers[0] : null;
+  const fullName = profile?.full_name || '';
 
   React.useEffect(() => {
     loadConnectedCaregivers();
@@ -92,42 +93,57 @@ const setRole = useAuthStore((state) => state.setRole);
       >
         <View style={styles.header}>
           <Title style={styles.pageTitle}>Profile</Title>
-          <Body color={colors.textSecondary}>
-            Personal details & emergency contacts
-          </Body>
+        </View>
+
+        {/* Who this is, and the one thing a stranger may need: medical info */}
+        <View style={styles.card}>
+          <View style={styles.profileHeader}>
+            <View style={styles.avatarCircle}>
+              <Text style={styles.avatarText}>{(fullName[0] || '?').toUpperCase()}</Text>
+            </View>
+            <View style={{ flex: 1 }}>
+              <Title style={styles.nameText}>{fullName || 'My profile'}</Title>
+              <Body color={colors.textSecondary}>
+                {`WearCare ID: ${profile?.wearcare_id || 'WC34FE74'}`}
+              </Body>
+            </View>
+          </View>
+          <Button
+            label="My medical info"
+            onPress={() => router.push('/(senior)/medical-info')}
+            variant="primary"
+            fullWidth
+          />
         </View>
 
 
         {/* 2. Primary Caregiver & Emergency Contact */}
-        <SectionHeader title="Primary Caregiver" />
+        <SectionHeader title="My Caregiver" />
         <CaregiverCard caregiver={caregiver} />
 
         <Button
-  label="Connections"
+  label={caregiver ? 'Manage caregivers' : 'Add a caregiver'}
   onPress={() => router.push('/(senior)/connections')}
   variant="outline"
   fullWidth
 />
 
-        {/* 3. Linked Wearable Placeholder */}
-        <SectionHeader title="Linked Wearable" />
-        <LinkedWearableCard />
+        <View style={styles.btnSpacer} />
+        <SectionHeader title="My Watch" />
+        <Pressable
+          onPress={() => router.push('/(senior)/ble-test')}
+          accessibilityRole="button"
+          accessibilityLabel="Open my watch"
+        >
+          <LinkedWearableCard />
+        </Pressable>
 
         {/* 4. Settings Shortcut & Logout */}
         <View style={styles.buttonsWrap}>
   <Button
-    label="App Settings"
+    label="Settings"
     onPress={() => router.push('/(senior)/settings')}
     variant="outline"
-    fullWidth
-  />
-
-  <View style={styles.btnSpacer} />
-
-  <Button
-    label="Switch Account"
-    onPress={() => handleLogout('switch')}
-    variant="secondary"
     fullWidth
   />
 
@@ -193,6 +209,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginRight: spacing.md,
   },
+  nameText: { fontSize: 24, fontWeight: '800' },
   avatarText: {
     fontSize: 24,
     color: colors.primaryBlue,

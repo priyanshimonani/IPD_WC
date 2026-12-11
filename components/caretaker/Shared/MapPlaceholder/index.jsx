@@ -10,12 +10,15 @@ import React, { useRef, useEffect } from 'react';
 import { View, StyleSheet, Animated } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, spacing, radius, shadows } from '@/theme';
-import { Body, Caption } from '@/components/typography';
+import { Body } from '@/components/typography';
+import RealMap from '@/components/ui/RealMap';
+import { DEMO_HOME, toDemoPoint } from '@/utils/demoLocation';
 
 export default function CaretakerMapPlaceholder({
   seniorName = 'Senior',
-  address = '420 Elm Street, Greenwood',
+  address = 'Lotus Heights, Andheri West',
   status = 'safe',
+  zones = [],
   style,
   height = 220,
 }) {
@@ -35,35 +38,15 @@ export default function CaretakerMapPlaceholder({
 
   return (
     <View style={[styles.wrapper, { height }, style]}>
-      {/* Grid background */}
-      <View style={styles.grid}>
-        {[...Array(6)].map((_, i) => (
-          <View key={`h${i}`} style={[styles.hLine, { top: `${(i + 1) * 14}%` }]} />
-        ))}
-        {[...Array(5)].map((_, i) => (
-          <View key={`v${i}`} style={[styles.vLine, { left: `${(i + 1) * 18}%` }]} />
-        ))}
-      </View>
-
-      {/* Road-like paths */}
-      <View style={[styles.road, { top: '40%', width: '100%', height: 6 }]} />
-      <View style={[styles.road, { left: '35%', top: 0, width: 6, height: '100%' }]} />
-
-      {/* Senior location pin */}
-      <View style={styles.pinContainer}>
-        <Animated.View
-          style={[
-            styles.pingRing,
-            { borderColor: statusColor, transform: [{ scale: pulseAnim }] },
-          ]}
-        />
-        <View style={[styles.pin, { backgroundColor: statusColor }]}>
-          <Ionicons name="person" size={14} color="#fff" />
-        </View>
-        <View style={[styles.pinLabel, { backgroundColor: statusColor }]}>
-          <Caption style={styles.pinLabelText}>{seniorName}</Caption>
-        </View>
-      </View>
+      <RealMap
+        interactive
+        accessibilityLabel={`Map of ${seniorName}'s location near ${address}`}
+        markers={[{ ...DEMO_HOME, color: statusColor, label: seniorName, icon: 'person', pulse: true }]}
+        circles={zones
+          .filter((z) => z.isActive !== false && Number.isFinite(z.latitude))
+          .map((z) => ({ ...toDemoPoint(z), radius: z.radiusMeters || 200, color: colors.primaryTeal }))}
+        zoom={16}
+      />
 
       {/* GPS overlay banner */}
       <View style={styles.overlay}>
@@ -71,10 +54,6 @@ export default function CaretakerMapPlaceholder({
         <Body style={styles.overlayText}>{address}</Body>
       </View>
 
-      {/* Map placeholder notice */}
-      <View style={styles.mapNotice}>
-        <Caption style={styles.noticeText}>📍 Live map — GPS integration coming soon</Caption>
-      </View>
     </View>
   );
 }
@@ -110,7 +89,7 @@ const styles = StyleSheet.create({
   },
   pinLabelText: { color: '#fff', fontWeight: '800', fontSize: 11 },
   overlay: {
-    position: 'absolute', bottom: 36, left: spacing.md, right: spacing.md,
+    position: 'absolute', bottom: spacing.sm, left: spacing.md, right: spacing.md,
     flexDirection: 'row', alignItems: 'center', gap: 4,
     backgroundColor: 'rgba(255,255,255,0.9)',
     borderRadius: radius.md, paddingVertical: 6, paddingHorizontal: 10,
