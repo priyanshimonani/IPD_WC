@@ -15,11 +15,13 @@ import { useAlertStore } from '@/store';
 
 const TAB_CONFIG = {
   dashboard:   { label: 'Dashboard', icon: 'grid',      iconOutline: 'grid-outline'      },
-  linkedUsers: { label: 'Senior',    icon: 'person',    iconOutline: 'person-outline'    },
   location:    { label: 'Location',  icon: 'location',  iconOutline: 'location-outline'  },
   alerts:      { label: 'Alerts',    icon: 'warning',   iconOutline: 'warning-outline'   },
+  linkedUsers: { label: 'Senior',    icon: 'person',    iconOutline: 'person-outline'    },
   profile:     { label: 'Profile',   icon: 'settings',  iconOutline: 'settings-outline'  },
 };
+
+const TAB_KEYS = Object.keys(TAB_CONFIG);
 
 function TabItem({ route, isFocused, onPress, onLongPress, badge }) {
   const config = TAB_CONFIG[route.name] || {
@@ -82,7 +84,10 @@ export default function CaretakerBottomNavigation({ state, descriptors, navigati
         style={[styles.barContainer, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]}
         accessibilityRole="tablist"
       >
-        {state.routes.map((route) => {
+        {[...state.routes]
+          .filter((r) => TAB_CONFIG[r.name])
+          .sort((a, b) => TAB_KEYS.indexOf(a.name) - TAB_KEYS.indexOf(b.name))
+          .map((route) => {
           if (!TAB_CONFIG[route.name]) return null;
           const index = state.routes.indexOf(route);
           const isFocused = state.index === index;

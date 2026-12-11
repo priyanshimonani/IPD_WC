@@ -14,12 +14,13 @@ import { Title, Body } from '@/components/typography';
 import { CaretakerMapPlaceholder, SafeZoneCard } from '@/components/caretaker';
 import { SectionHeader } from '@/components/senior';
 import { useCaregiverStore, useConnectionStore } from '@/store';
+import { DEMO_SENIOR } from '@/utils/demoSenior';
 
 export default function CaretakerLocationScreen() {
   const safeZones = useCaregiverStore((s) => s.safeZones);
   const connectedSeniors = useConnectionStore((s) => s.connectedSeniors);
-  const senior = connectedSeniors.length > 0 ? connectedSeniors[0] : null;
-  const seniorName = senior?.senior_name || 'your senior';
+  const senior = connectedSeniors.length > 0 ? connectedSeniors[0] : DEMO_SENIOR;
+  const seniorName = senior?.senior_name?.split(' ')[0] || 'Your senior';
 
   const handleAddZone = () => {
     Alert.alert(

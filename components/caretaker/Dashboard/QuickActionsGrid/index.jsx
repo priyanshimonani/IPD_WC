@@ -12,13 +12,13 @@ import { Label } from '@/components/typography';
 
 import { useConnectionStore } from '@/store';
 
-export default function QuickActionsGrid({ onActionPress, style }) {
+export default function QuickActionsGrid({ onActionPress, style, seniorName: nameProp }) {
   const connectedSeniors = useConnectionStore((s) => s.connectedSeniors);
-  const seniorName = connectedSeniors.length > 0 ? connectedSeniors[0].senior_name.split(' ')[0] : 'Senior';
+  const seniorName = nameProp || (connectedSeniors.length > 0 ? connectedSeniors[0].senior_name.split(' ')[0] : 'Senior');
 
   const ACTIONS = [
     { key: 'call',     label: `Call ${seniorName}`,    icon: 'call',           color: colors.success,     bg: colors.successLight  },
-    { key: 'sos',      label: 'Send SOS',        icon: 'warning',        color: colors.error,       bg: colors.errorLight    },
+    { key: 'sos',      label: 'Call Ambulance',  icon: 'medical',        color: colors.error,       bg: colors.errorLight    },
     { key: 'med',      label: 'Medications',     icon: 'medkit',         color: colors.primaryBlue, bg: colors.primaryBlueLight },
     { key: 'location', label: 'Live Location',   icon: 'location',       color: colors.primaryTeal, bg: colors.primaryTealLight },
   ];

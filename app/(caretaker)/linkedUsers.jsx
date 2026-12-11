@@ -13,10 +13,13 @@ import { Title, Body } from '@/components/typography';
 import { LinkedSeniorCard, MedicationScheduleCard } from '@/components/caretaker';
 import { SectionHeader } from '@/components/senior';
 import { useMedicationStore, useConnectionStore } from '@/store';
+import { DEMO_SENIOR } from '@/utils/demoSenior';
 
 export default function LinkedUsersScreen() {
   const router = useRouter();
   const connectedSeniors = useConnectionStore((s) => s.connectedSeniors);
+  // Dev/demo: show the sample senior when none is linked yet
+  const seniors = connectedSeniors.length > 0 ? connectedSeniors : DEMO_SENIOR ? [DEMO_SENIOR] : [];
   const loadConnectedSeniors = useConnectionStore((s) => s.loadConnectedSeniors);
   const medications = useMedicationStore((s) => s.medications);
 
@@ -38,12 +41,12 @@ export default function LinkedUsersScreen() {
         </View>
 
         <SectionHeader title="Linked Seniors" />
-        {connectedSeniors.length === 0 && (
+        {seniors.length === 0 && (
           <View style={{ padding: spacing.xl, alignItems: 'center' }}>
             <Body color={colors.textSecondary}>No senior connected</Body>
           </View>
         )}
-        {connectedSeniors.map((senior) => (
+        {seniors.map((senior) => (
           <LinkedSeniorCard
             key={senior.connection_id || senior.senior_id}
             senior={senior}

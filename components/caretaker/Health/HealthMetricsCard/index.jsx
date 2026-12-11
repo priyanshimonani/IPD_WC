@@ -51,13 +51,14 @@ export default function HealthMetricsCard({ health, style }) {
         <Animated.View style={[styles.headerIcon, { transform: [{ scale: pulseAnim }] }]}>
           <Ionicons name="pulse" size={20} color={colors.primaryTeal} />
         </Animated.View>
-        <View>
+        {/* flex: 1 lets the status line wrap instead of pushing past the card edge */}
+        <View style={{ flex: 1, marginRight: spacing.sm }}>
           <Label style={styles.sectionLabel}>Health Summary</Label>
           <Body style={styles.overallStatus} color={colors.success}>
             {h.statusText || 'All vitals normal'}
           </Body>
         </View>
-        <Caption style={styles.lastSync} color={colors.textSecondary}>
+        <Caption style={[styles.lastSync, { alignSelf: 'flex-start' }]} color={colors.textSecondary} numberOfLines={1}>
           {h.lastSync || '2 min ago'}
         </Caption>
       </View>

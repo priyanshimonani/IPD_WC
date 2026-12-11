@@ -40,11 +40,11 @@ export default function SeniorStatusCard({ senior, style }) {
 
   if (!senior) {
     return (
-      <View style={[styles.card, { alignItems: 'center', paddingVertical: spacing.xl }]}>
+      <View style={[styles.card, { alignItems: 'center', paddingVertical: spacing.xl, borderColor: colors.divider }]}>
         <Ionicons name="people-outline" size={48} color={colors.textSecondary} style={{ marginBottom: spacing.sm }} />
         <Title style={{ color: colors.textSecondary }}>No senior connected</Title>
         <Body color={colors.textSecondary} style={{ textAlign: 'center', marginTop: spacing.xs }}>
-          Send a connection request to link with a senior.
+          Ask your loved one for their WearCare ID, then connect.
         </Body>
       </View>
     );

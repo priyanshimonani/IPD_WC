@@ -26,8 +26,8 @@ export default function UpcomingJourneyCard({
         </View>
         <View style={styles.textWrap}>
           <Label style={styles.sectionLabel}>Upcoming Journey</Label>
-          <Title style={styles.destName} numberOfLines={1}>{destination}</Title>
-          <Caption style={styles.address} color={colors.textSecondary} numberOfLines={1}>
+          <Title style={styles.destName} numberOfLines={2}>{destination}</Title>
+          <Caption style={styles.address} color={colors.textSecondary} numberOfLines={2}>
             {address}
           </Caption>
         </View>
