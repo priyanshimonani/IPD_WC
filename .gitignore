@@ -44,3 +44,8 @@ example
 # generated native folders
 /ios
 /android
+
+# video ad renders and recordings (large, regenerable)
+video_ad/out/
+*.mp4
+*.mov

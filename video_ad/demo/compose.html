@@ -1,0 +1,53 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#111}canvas{display:block;width:100vw}</style></head>
+<body><canvas id="c" width="1920" height="1080"></canvas>
+<script src="../render/lib.js"></script><script src="../out/demo2/data.js"></script>
+<script>
+const D = window.DEMO; const START = 1.2;
+const cA = (D.events.find(e => e.side === 'cutStart') || {}).t, cB = (D.events.find(e => e.side === 'cutEnd') || {}).t;
+const CUT = cA != null && cB != null && cB > cA + 3 ? [cA + 1.6, cB] : null; // keep ~1.6 s of the login screen
+const realT = (tv) => { let t = tv + START; if (CUT && t >= CUT[0]) t += CUT[1] - CUT[0]; return t; };
+const DUR = D.end - START - (CUT ? CUT[1] - CUT[0] : 0);
+const ev = D.events.filter(e => e.side === 'senior' || e.side === 'caretaker' || (e.side === 'both' && e.text !== 'End'));
+const cache = {};
+function frameAt(list, t) { let lo = 0, hi = list.length - 1, r = 0; while (lo <= hi) { const m = (lo + hi) >> 1; if (list[m].t <= t) { r = m; lo = m + 1; } else hi = m - 1; } return list[r]; }
+function load(side, f) { const k = side + f.file; if (cache[k]) return cache[k]; const p = new Promise(res => { const im = new Image(); im.onload = () => res(im); im.src = '../out/demo2/' + side + '/' + f.file; }); cache[k] = p; return p; }
+let keep = [];
+async function render(tv) {
+  const t = realT(tv); const ctx = document.getElementById('c').getContext('2d');
+  const [si, ci] = await Promise.all([load('senior', frameAt(D.senior, t)), load('caretaker', frameAt(D.caretaker, t))]);
+  // trim cache
+  const ks = Object.keys(cache); if (ks.length > 40) for (const k of ks.slice(0, ks.length - 40)) delete cache[k];
+  ctx.setTransform(1,0,0,1,0,0); noShadow(ctx); ctx.globalAlpha = 1;
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#EEF4FF'); g.addColorStop(1, '#F8FAFC'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  let cur = 0; for (let i = 0; i < ev.length; i++) if (ev[i].t <= t + 0.15) cur = i;
+  const e = ev[cur]; const active = e.side;  // 'both' highlights both
+  // phones
+  const ph = 880, pw = ph * 390 / 844, py = 130;
+  const draw = (img, x, on, label, sub, dot) => {
+    const k = on ? 1 : 0;
+    ctx.save(); ctx.globalAlpha = on ? 1 : 0.55;
+    if (on) { ctx.save(); ctx.shadowColor = 'rgba(37,99,235,0.55)'; ctx.shadowBlur = 60; fillRR(ctx, x - 14, py - 14, pw + 28, ph + 28, 60, 'rgba(37,99,235,0.25)'); ctx.restore(); }
+    phone(ctx, img, x, py, ph, { scale: on ? 1 : 0.95 });
+    ctx.restore();
+    chip(ctx, label, x + pw / 2, 46, { align: 'center', size: 24, dot, alpha: on ? 1 : 0.6 });
+  };
+  draw(si, 190, active === 'senior' || active === 'both', 'Senior app', '', C.blue);
+  draw(ci, W - 190 - pw, active === 'caretaker' || active === 'both', 'Caregiver app', '', C.mint);
+  // centre column
+  const cx = W / 2; const k = easeOut(seg(t, e.t, e.t + 0.4));
+  text(ctx, 'WearCare · live app demo', cx, 70, 26, C.slate, { weight: 700, align: 'center' });
+  ctx.save(); ctx.globalAlpha = k;
+  const arrow = active === 'senior' ? '◀  SENIOR' : active === 'both' ? '◀  BOTH  ▶' : 'CAREGIVER  ▶';
+  chip(ctx, arrow, cx, 360 - (1 - k) * 20, { align: 'center', size: 22, bg: active === 'senior' ? '#DBEAFE' : '#D1FAE5', col: active === 'senior' ? '#1D4ED8' : '#047857' });
+  text(ctx, 'Step ' + (cur + 1) + ' of ' + ev.length, cx, 470, 22, C.slate, { weight: 700, align: 'center' });
+  const lines = wrap(ctx, e.text, 560, 40, 800);
+  lines.forEach((l, i) => text(ctx, l, cx, 530 + i * 52 - (1 - k) * 14, 40, C.navy, { weight: 800, align: 'center' }));
+  ctx.restore();
+  // progress dots
+  const n = ev.length, dw = 22; for (let i = 0; i < n; i++) circle(ctx, cx - (n - 1) * dw / 2 + i * dw, 900, i === cur ? 7 : 5, i === cur ? C.blue : i < cur ? '#93C5FD' : '#CBD5E1');
+  text(ctx, 'Real accounts, recorded live · wristband simulated with in-app demo buttons', cx, 1040, 20, C.slate, { weight: 600, align: 'center' });
+  // fade in/out
+  const f = Math.max(1 - tv / 0.5, seg(tv, DUR - 0.6, DUR)); if (f > 0) { ctx.fillStyle = `rgba(248,250,252,${f})`; ctx.fillRect(0, 0, W, H); }
+}
+window.render = render; window.DUR = DUR; window.ready = true;
+</script></body></html>
